@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light" data-font="md">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>خلاصة — جواهر الكتب العالمية بالعربي</title>
+  <meta name="description" content="ملخصات عميقة، قعدة قهوة بالمصري، وحلقات سريعة أوفلاين لأندر الكتب العالمية — قراءة واستماع." />
+  <meta name="theme-color" content="#F6F2EA" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="خلاصة" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <!-- Calm Arabic typography with instant offline fallback -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles/main.css" />
+  <script>
+    // Apply saved theme & font immediately to prevent flash
+    (function () {
+      try {
+        var raw = localStorage.getItem('khulasa_state_v1');
+        if (raw) {
+          var s = JSON.parse(raw);
+          if (s.prefs && s.prefs.theme) document.documentElement.dataset.theme = s.prefs.theme;
+          if (s.prefs && s.prefs.fontSize) document.documentElement.dataset.font = s.prefs.fontSize;
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Sticky editorial top bar -->
+    <header class="topbar" role="banner">
+      <div class="topbar-inner">
+        <a href="#/today" class="brand" aria-label="خلاصة — الصفحة الرئيسية">
+          <span class="brand-mark" id="brand-mark-slot" aria-hidden="true"></span>
+          <span class="brand-text">
+            <strong>خلاصة</strong>
+            <small>جواهر الكتب بالعربي</small>
+          </span>
+        </a>
+        <div class="topbar-actions">
+          <button type="button" id="font-cycle-btn" class="icon-btn" aria-label="تغيير حجم الخط" title="حجم الخط">
+            <span class="font-badge">أ+</span>
+          </button>
+          <button type="button" id="theme-toggle-btn" class="icon-btn" aria-label="تبديل الوضع الليلي والنهاري" title="الوضع الليلي/النهاري">
+            <span id="theme-icon" aria-hidden="true">☾</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Offline status pill (hidden unless offline) -->
+    <div id="offline-banner" class="offline-banner" role="status" aria-live="polite" hidden>
+      <span>أنت تتصفح أوفلاين — كل الكتب وملاحظاتك متاحة بالكامل.</span>
+    </div>
+
+    <!-- Main dynamic viewport -->
+    <main id="main-view" class="main-view" role="main" tabindex="-1">
+      <div class="loading-state">
+        <div class="loading-pulse"></div>
+        <p>جاري تجهيز مكتبة خلاصة…</p>
+      </div>
+    </main>
+
+    <!-- Persistent Floating Mini Audio Player -->
+    <aside id="mini-player" class="mini-player" aria-label="مشغّل الاستماع" hidden>
+      <div class="mini-player-inner">
+        <button type="button" id="mini-play-btn" class="mini-btn primary" aria-label="تشغيل أو إيقاف مؤقت">▶</button>
+        <div class="mini-meta">
+          <div id="mini-title" class="mini-title"></div>
+          <div id="mini-subtitle" class="mini-subtitle"></div>
+        </div>
+        <button type="button" id="mini-speed-btn" class="mini-pill" aria-label="تغيير سرعة الصوت">١× </button>
+        <button type="button" id="mini-stop-btn" class="mini-btn ghost" aria-label="إغلاق المشغّل">✕</button>
+      </div>
+    </aside>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- Mobile-first Bottom Navigation (4 clear tabs, >=44px hit targets) -->
+    <nav class="bottom-nav" aria-label="التنقل الرئيسي">
+      <a href="#/today" class="nav-item" data-tab="today">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <span>اليوم</span>
+      </a>
+      <a href="#/library" class="nav-item" data-tab="library">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>المكتبة</span>
+      </a>
+      <a href="#/challenge" class="nav-item" data-tab="challenge">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg>
+        <span>التحدّي</span>
+      </a>
+      <a href="#/space" class="nav-item" data-tab="space">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <span>مساحتي</span>
+      </a>
+    </nav>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

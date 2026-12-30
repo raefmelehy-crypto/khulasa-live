@@ -4,18 +4,21 @@ import { renderIllustration } from '../illustrations.js';
 
 const CATEGORIES = [
   { id: 'all', label: 'الكل', coverKey: null },
-  { id: 'psychology', label: 'علم نفس وتفكير', coverKey: 'cat-psychology' },
+  { id: 'espionage', label: 'مخابرات حقيقية 🕵️', coverKey: 'cat-espionage' },
+  { id: 'stories', label: 'طرائف وواقع 😄', coverKey: 'cat-stories' },
+  { id: 'fiction', label: 'روايات بتشدّك ✨', coverKey: 'cat-fiction' },
+  { id: 'psychology', label: 'علم نفس وتفاوض', coverKey: 'cat-psychology' },
   { id: 'life', label: 'تطوير ذات وحياة', coverKey: 'cat-life' },
-  { id: 'fiction', label: 'روايات وحكايات', coverKey: 'cat-fiction' },
 ];
 
 const FILTERS = [
   { id: 'all', label: 'الكل' },
+  { id: 'spoiler_free', label: '🛡️ بدون حرق' },
+  { id: 'storytel', label: '🎧 يستاهل Storytel' },
   { id: 'short', label: 'حتى ٢٠ د' },
   { id: 'long', label: 'مطوّل (أكثر من ٢٠ د)' },
   { id: 'unread', label: 'لم أُنهِه' },
   { id: 'finished', label: 'مكتمل ✓' },
-  { id: 'storytel', label: 'يستاهل Storytel' },
 ];
 
 export function renderLibraryView(container, { index }) {
@@ -25,9 +28,12 @@ export function renderLibraryView(container, { index }) {
 
   container.innerHTML = `
     <section class="page-stack">
-      <div class="greeting-header">
-        <p class="eyebrow">✦ مكتبة جواهر عميقة مختارة بعناية</p>
-        <h1 class="page-title">المكتبة (${toArabicDigits(index.length)})</h1>
+      <div class="library-header-row">
+        <div class="greeting-header">
+          <p class="eyebrow">✦ مكتبة جواهر عميقة في ٥ مجالات</p>
+          <h1 class="page-title">المكتبة (${toArabicDigits(index.length)})</h1>
+        </div>
+        <a href="#/space" class="btn btn-soft btn-sm">✨ اطلب كتاب</a>
       </div>
 
       <!-- Search input -->
@@ -103,6 +109,7 @@ export function renderLibraryView(container, { index }) {
       if (activeFilter === 'finished' && !isFinished) return false;
       if (activeFilter === 'unread' && isFinished) return false;
       if (activeFilter === 'storytel' && !b.worthFullStorytel) return false;
+      if (activeFilter === 'spoiler_free' && !b.spoilerFree) return false;
 
       if (q) {
         const hay = `${b.titleAr} ${b.titleEn} ${b.author} ${b.categoryLabelAr} ${b.hookAr}`.toLowerCase();
@@ -116,8 +123,8 @@ export function renderLibraryView(container, { index }) {
         <div class="empty-card">
           ${renderIllustration('empty-shelf', 'لا توجد نتائج', 'empty-illus')}
           <h3>مفيش كتاب مطابق للبحث ده</h3>
-          <p>جرّب كلمة تانية، أو أضف الكتاب اللي نفسك فيه لقائمة «كتب نفسي فيها» في مساحتي!</p>
-          <a href="#/space" class="btn btn-soft">أضفه لقائمة رغباتي</a>
+          <p>يمكنك توليد هذا الكتاب فوراً بالذكاء الاصطناعي أو إضافته لقائمة «كتب نفسي فيها» في مساحتي!</p>
+          <a href="#/space" class="btn btn-primary">✨ اطلب الكتاب الآن</a>
         </div>
       `;
       return;
@@ -133,7 +140,7 @@ export function renderLibraryView(container, { index }) {
             ${renderIllustration(b.coverKey, b.titleAr, 'card-illus-bleed')}
             <div class="card-scrim"></div>
             <span class="card-rarity">💎 ${escapeHtml(b.rarityLabelAr)}</span>
-            ${isFinished ? '<span class="card-done-badge">✓ مكتمل</span>' : ''}
+            ${isFinished ? '<span class="card-done-badge">✓ مكتمل</span>' : (b.spoilerFree ? '<span class="card-spoiler-badge">🛡️ بدون حرق</span>' : '')}
             <span class="card-time-pill">⏱ ${formatMinutes(b.readingMinutes)}</span>
           </div>
           <div class="book-card-body">

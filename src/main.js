@@ -57,14 +57,35 @@ function applyPrefs() {
 }
 
 async function loadIndex() {
-  if (catalogIndex.length) return catalogIndex;
-  const res = await fetch('./data/books/index.json');
-  if (!res.ok) throw new Error('تعذّر تحميل فهرس الكتب');
-  catalogIndex = await res.json();
-  return catalogIndex;
+  if (!catalogIndex.length) {
+    const res = await fetch('./data/books/index.json');
+    if (!res.ok) throw new Error('تعذّر تحميل فهرس الكتب');
+    catalogIndex = await res.json();
+  }
+  const customMetas = (store.getState().customBooks || []).map((b) => ({
+    slug: b.slug,
+    titleEn: b.titleEn,
+    titleAr: b.titleAr,
+    author: b.author,
+    year: b.year,
+    category: b.category,
+    categoryLabelAr: b.categoryLabelAr,
+    readingMinutes: b.readingMinutes,
+    rarity: b.rarity || 'custom_ai',
+    rarityLabelAr: b.rarityLabelAr || 'مُضاف فورياً ✨',
+    spoilerFree: Boolean(b.spoilerFree),
+    coverKey: b.coverKey,
+    accentColor: b.accentColor,
+    hookAr: b.hookAr,
+    worthFullStorytel: Boolean(b.storytelVerdict?.worthFull),
+    isCustom: true,
+  }));
+  return [...customMetas, ...catalogIndex];
 }
 
 async function loadBook(slug) {
+  const custom = store.getCustomBook(slug);
+  if (custom) return custom;
   if (bookCache.has(slug)) return bookCache.get(slug);
   const res = await fetch(`./data/books/${encodeURIComponent(slug)}.json`);
   if (!res.ok) return null;

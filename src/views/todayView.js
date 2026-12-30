@@ -93,8 +93,8 @@ export async function renderTodayView(container, { index, loadBook, showToast })
           <h3>تحدّي «هل قرأتِ ده؟»</h3>
           <p>
             ${challengeAnswered > 0
-              ? `علّمت ${toArabicDigits(challengeAnswered)} من ${toArabicDigits(index.length)} كتب — كمّل التحدّي وشارك النتيجة على واتساب.`
-              : `١٠ جواهر نادرة مش من الكتب المتكررة. اختبروا بعض وشوفوا كام كتاب جديد عليكم!`}
+              ? `علّمت ${toArabicDigits(challengeAnswered)} من ${toArabicDigits(index.length)} كتاب — كمّل التحدّي وشارك النتيجة على واتساب.`
+              : `${toArabicDigits(index.length)} جوهرة نادرة مش من الكتب المتكررة. اختبروا بعض وشوفوا كام كتاب جديد عليكم!`}
           </p>
         </div>
         <span class="banner-arrow" aria-hidden="true">←</span>

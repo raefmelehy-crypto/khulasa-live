@@ -62,6 +62,16 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
         </div>
       </header>
 
+      <!-- Anti-Spoiler Shield for novels & thrillers -->
+      ${book.spoilerFree
+        ? `
+        <div class="spoiler-shield">
+          <strong>🛡️ قراءة بدون حرق النهاية</strong>
+          <span>غُص في عالم القصة والشخصيات والأجواء بدون ما نحرق لك المفاجأة الأخيرة لو قررت تقرأها أو تسمعها كاملة!</span>
+        </div>
+      `
+        : ''}
+
       <!-- Bookworm Colleague Spotlight Note -->
       ${book.bookwormNote
         ? `

@@ -12,18 +12,22 @@ export function renderChallengeView(container, { index, showToast }) {
     const answered = readCount + newCount;
 
     let verdictHeadline = 'جاهزين نختبر «دودة القراءة»؟';
-    let verdictBody = 'عدّي على الـ ١٠ جواهر دول وعلّم كل كتاب: «قريته قبل كده» ولا «جديد عليّ!».';
+    let verdictBody = `عدّي على الـ ${toArabicDigits(total)} جوهرة دول وعلّم كل كتاب: «قريته قبل كده» ولا «جديد عليّ!».`;
+
+    const highNewThreshold = Math.max(5, Math.ceil(total * 0.55));
+    const midNewThreshold = Math.max(3, Math.ceil(total * 0.25));
+    const proReadThreshold = Math.max(5, Math.ceil(total * 0.65));
 
     if (answered > 0) {
-      if (newCount >= 7) {
-        verdictHeadline = `خلاصة كسبت التحدّي! 💎 (${toArabicDigits(newCount)} جواهر جديدة)`;
+      if (newCount >= highNewThreshold) {
+        verdictHeadline = `خلاصة كسبت التحدّي! 💎 (${toArabicDigits(newCount)} جوهرة جديدة)`;
         verdictBody = `قريت ${toArabicDigits(readCount)} بس من أصل ${toArabicDigits(total)} — يعني عندك كنز جديد تماماً تستكشفه!`;
-      } else if (newCount >= 4) {
+      } else if (newCount >= midNewThreshold) {
         verdictHeadline = `مفاجأة حلوة! اكتشفت ${toArabicDigits(newCount)} كتب جديدة`;
         verdictBody = `رغم إنك قارئ تقيل (${toArabicDigits(readCount)} من ${toArabicDigits(total)})، لسه في جواهر تستاهل القراءة.`;
-      } else if (answered === total && readCount >= 7) {
+      } else if (answered === total && readCount >= proReadThreshold) {
         verdictHeadline = `أنت دودة قراءة أصلي فعلاً! 🏆 (${toArabicDigits(readCount)} من ${toArabicDigits(total)})`;
-        verdictBody = 'قريت أغلب الجواهر النادرة دي؟ خلاص اكتب لنا في قائمة الرغبات عشان نجيب لك أندر منها!';
+        verdictBody = 'قريت أغلب الجواهر النادرة دي؟ خلاص اكتب لنا في «مساحتي» أو ولّد أي كتاب فوراً!';
       } else {
         verdictHeadline = `تقدّم التحدّي: ${toArabicDigits(answered)} من ${toArabicDigits(total)}`;
         verdictBody = `قريت ${toArabicDigits(readCount)} · جديد عليك ${toArabicDigits(newCount)}. كمّل الباقي وشارك النتيجة!`;

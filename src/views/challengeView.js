@@ -54,6 +54,7 @@ export function renderChallengeView(container, { index, showToast, params = {} }
 
     const readBooks = orderedBooks.filter((b) => marks[b.slug] === 'read');
     const newBooks = orderedBooks.filter((b) => marks[b.slug] === 'new');
+    const extraRecs = state.challengeExtraRecs || [];
     const readCount = readBooks.length;
     const newCount = newBooks.length;
     const answered = readCount + newCount;
@@ -109,6 +110,7 @@ export function renderChallengeView(container, { index, showToast, params = {} }
       total,
       readItems: readBooks.map((b) => ({ titleAr: b.titleAr, rating: ratings[b.slug] })),
       newTitles: newBooks.map((b) => b.titleAr),
+      extraRecs,
       recipientName,
       mode,
       focus: activeFocus,
@@ -294,16 +296,72 @@ export function renderChallengeView(container, { index, showToast, params = {} }
             .join('')}
         </div>
 
+        <!-- Extra Novel Recommendations (for great books NOT yet in the app!) -->
+        <article class="card">
+          <div class="card-head">
+            <h3>➕ عندك رواية حلوة مش في القائمة؟</h3>
+            <span class="soft-badge">تتضاف للبرنامج</span>
+          </div>
+          <p class="muted-xs">اكتبي اسم أي رواية قريتيها وعجبتك (خصوصاً لو فوق ٧/١٠) وهتتبعت أوتوماتيك مع نتيجتك على واتساب!</p>
+          <form id="extra-rec-form" class="wishlist-form-stack">
+            <div class="two-col-row">
+              <label for="extra-rec-title" class="sr-only">اسم الرواية المقترحة</label>
+              <input type="text" id="extra-rec-title" class="text-input" placeholder="اسم الرواية أو الكتاب…" required />
+              <label for="extra-rec-rating" class="sr-only">التقييم من ١٠</label>
+              <input type="number" id="extra-rec-rating" class="text-input" min="1" max="10" step="0.1" value="8.5" placeholder="التقييم من ١٠" required />
+            </div>
+            <button type="submit" class="btn btn-soft full-w">+ إضافة للترشيحات</button>
+          </form>
+          ${
+            extraRecs.length
+              ? `
+            <div class="wishlist-items" style="margin-top: 10px;">
+              ${extraRecs
+                .map(
+                  (r) => `
+                <div class="wishlist-row">
+                  <div>
+                    <strong>${escapeHtml(r.title)}</strong>
+                    <span class="muted-xs">${r.rating >= 7.0 ? '🔥' : '•'} ${fmtRating(r.rating)} / ١٠</span>
+                  </div>
+                  <button type="button" class="icon-del-btn" data-del-rec="${escapeHtml(r.id)}" aria-label="حذف الترشيح">✕</button>
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+          `
+              : ''
+          }
+        </article>
+
         <!-- Bottom Return-to-WhatsApp CTA so recipient never misses sending back her score -->
         <article class="card challenge-bottom-cta">
           <h3>خلّصتِ التعليم والتقييم؟ 🎯</h3>
-          <p class="muted-xs">اضغطي الزر ده عشان ترجع لي النتيجة وتقييماتك (خصوصاً اللي فوق ٧/١٠) مباشرة على واتساب!</p>
+          <p class="muted-xs">اضغطي الزر ده عشان ترجع لي النتيجة وتقييماتك وترشيحاتك مباشرة على واتساب!</p>
           <a href="${escapeHtml(waDirectHref)}" target="_blank" rel="noopener" class="btn btn-primary btn-lg full-w">
             📲 ابعت النتيجة والتقييمات على واتساب
           </a>
         </article>
       </section>
     `;
+
+    container.querySelector('#extra-rec-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const titleEl = container.querySelector('#extra-rec-title');
+      const ratingEl = container.querySelector('#extra-rec-rating');
+      if (!titleEl?.value.trim()) return;
+      store.addChallengeExtraRec(titleEl.value.trim(), parseFloat(ratingEl?.value || '8.5'));
+      showToast('تمت إضافة ترشيحك — هيظهر في رسالة واتساب! ⭐');
+      draw();
+    });
+
+    container.querySelectorAll('[data-del-rec]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        store.removeChallengeExtraRec(btn.dataset.delRec);
+        draw();
+      });
+    });
 
     container.querySelectorAll('#challenge-scope-pills [data-scope]').forEach((btn) => {
       btn.addEventListener('click', () => {

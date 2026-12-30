@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'khulasa-v3.3-35b-18i';
+const CACHE_VERSION = 'khulasa-v3.4-35b-18i';
 const CORE_ASSETS = [
   "./",
   "./index.html",

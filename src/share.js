@@ -88,6 +88,7 @@ export function buildChallengeResultText({
   total,
   readItems = [],
   newTitles = [],
+  extraRecs = [],
   recipientName = '',
   mode = 'bookworm',
   focus = '',
@@ -106,6 +107,10 @@ export function buildChallengeResultText({
   const otherLines = otherRead
     .map((it) => (typeof it.rating === 'number' ? `• ${it.titleAr} — ${formatScore(it.rating)} / ١٠` : `• ${it.titleAr}`))
     .join('\n');
+  const extraLines = [...extraRecs]
+    .sort((a, b) => b.rating - a.rating)
+    .map((it) => `${it.rating >= 7.0 ? '🔥' : '•'} ${it.title} — ${formatScore(it.rating)} / ١٠`)
+    .join('\n');
   const newLines = newTitles.slice(0, 8).map((t) => `💎 ${t}`).join('\n');
 
   const header = recipientName
@@ -115,7 +120,8 @@ export function buildChallengeResultText({
   return [
     header,
     `قريت ${toArabicDigits(readCount)} من ${toArabicDigits(total)} ${noun} — وجديد عليّ ${toArabicDigits(newCount)}!`,
-    recLines ? `\n🏆 *ترشيحات قوية للبرنامج (٧٠٪ فأكثر — من ١٠):*\n${recLines}` : '',
+    recLines ? `\n🏆 *ترشيحات قوية من القائمة (≥ ٧ / ١٠):*\n${recLines}` : '',
+    extraLines ? `\n📚 *روايات جديدة مقترحة لإضافتها للبرنامج:*\n${extraLines}` : '',
     otherLines ? `\n✅ *قريتها أيضاً:*\n${otherLines}` : '',
     newLines ? `\n✨ *جديدة عليّ:*\n${newLines}` : '',
     '',

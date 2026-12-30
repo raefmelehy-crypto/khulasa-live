@@ -5,9 +5,35 @@ export function buildBookShareUrl(slug) {
   return `${base}#/book/${encodeURIComponent(slug)}`;
 }
 
-export function buildChallengeShareUrl() {
-  const base = `${window.location.origin}${window.location.pathname}`;
-  return `${base}#/challenge`;
+export function buildChallengeShareUrl({ to = '', mode = '', note = '' } = {}) {
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://raefmelehy-crypto.github.io';
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : '/khulasa-live/';
+  const base = `${origin}${pathname}#/challenge`;
+  const qs = new URLSearchParams();
+  if (to && to.trim()) qs.set('to', to.trim().slice(0, 60));
+  if (mode === 'warm' || mode === 'bookworm') qs.set('mode', mode);
+  if (note && note.trim()) qs.set('note', note.trim().slice(0, 160));
+  const queryStr = qs.toString();
+  return queryStr ? `${base}?${queryStr}` : base;
+}
+
+export function buildPersonalChallengeInviteText({ name, mode = 'bookworm', note = '' }) {
+  const cleanName = String(name || '').trim();
+  const url = buildChallengeShareUrl({ to: cleanName, mode, note });
+  if (mode === 'warm') {
+    return [
+      `🌷 *تحدّي القعدة الحلوة لـ ${cleanName}*`,
+      note ? note.trim() : 'جهّزت لك ٢٥ كتاب وحكاية حلوة بدون حرق — اختاري منهم اللي عجبك أو نفسك تسمعيه بالسماعات، وابعتي لي النتيجة!',
+      '',
+      url,
+    ].join('\n');
+  }
+  return [
+    `💎 *تحدّي دودة القراءة — مخصّص لـ ${cleanName}*`,
+    note ? note.trim() : '٢٥ جوهرة نادرة مش من الكتب المتكررة (مخابرات حقيقية، روايات بدون حرق، وطرائف). ورّينا هتجيبى كام من ٢٥!',
+    '',
+    url,
+  ].join('\n');
 }
 
 export function buildBookWhatsAppText(book) {
@@ -43,12 +69,30 @@ export function buildDiscussionShareText(book) {
   ].join('\n');
 }
 
-export function buildChallengeResultText({ readCount, newCount, total, newTitles }) {
-  const url = buildChallengeShareUrl();
+export function buildChallengeResultText({ readCount, newCount, total, newTitles, recipientName = '', mode = 'bookworm' }) {
+  const url = buildChallengeShareUrl({ to: recipientName, mode });
   const sample = newTitles.slice(0, 3).map((t) => `• ${t}`).join('\n');
+  if (mode === 'warm') {
+    const header = recipientName
+      ? `🌷 *اختيارات ${recipientName} في تحدّي «خلاصة»*`
+      : `🌷 *اختياراتي في تحدّي «خلاصة»*`;
+    return [
+      header,
+      `أعرف/قريت ${toArabicDigits(readCount)} من ${toArabicDigits(total)} — ونفسي أسمع ${toArabicDigits(newCount)} كتب جديدة!`,
+      sample ? `\nأول كتب شدّتني:\n${sample}` : '',
+      '',
+      `الرابط 👇`,
+      url,
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+  const header = recipientName
+    ? `💎 *نتيجة ${recipientName} في تحدّي دودة القراءة («خلاصة»)*`
+    : `💎 *تحدّي دودة القراءة في «خلاصة»*`;
   return [
-    `💎 *تحدّي دودة القراءة في «خلاصة»*`,
-    `قريت ${toArabicDigits(readCount)} من ${toArabicDigits(total)} — واكتشفت ${toArabicDigits(newCount)} جواهر جديدة!`,
+    header,
+    `قريت ${toArabicDigits(readCount)} من ${toArabicDigits(total)} — واكتشفت ${toArabicDigits(newCount)} جوهرة جديدة!`,
     sample ? `\nأول جواهر شدّتني:\n${sample}` : '',
     '',
     `جرّب التحدّي وشوف كام كتاب من الـ ${toArabicDigits(total)} قريتهم قبل كده 👇`,

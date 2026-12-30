@@ -2015,11 +2015,41 @@ body.has-mini-player .main-view {
   flex: 1;
 }
 
+/* Personalized Challenge Modes & Invite Maker */
+.challenge-personal-note {
+  background: var(--gold-soft);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 13px 16px;
+  font-size: 0.94rem;
+  line-height: 1.75;
+  color: var(--text);
+}
+
+.challenge-score-card.warm-mode {
+  border-color: rgba(212, 138, 138, 0.45);
+  background: linear-gradient(155deg, var(--surface) 0%, rgba(212, 138, 138, 0.11) 100%);
+}
+
+.invite-maker-details {
+  padding: 12px 16px;
+}
+
+.invite-maker-details .instant-form {
+  margin-top: 10px;
+}
+
+.invite-maker-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 /* ==========================================================================
    Responsive Enhancements
    ========================================================================== */
 @media (max-width: 375px) {
-  .hero-actions, .listen-controls, .backup-actions, .two-col-row {
+  .hero-actions, .listen-controls, .backup-actions, .two-col-row, .invite-maker-actions {
     grid-template-columns: 1fr;
   }
 }

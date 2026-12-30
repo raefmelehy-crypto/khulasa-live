@@ -141,7 +141,7 @@ async function renderCurrentRoute() {
     } else if (route.name === 'book') {
       await renderBookView(mainView, { ...ctx, slug: route.slug, params: route.params });
     } else if (route.name === 'challenge') {
-      renderChallengeView(mainView, ctx);
+      renderChallengeView(mainView, { ...ctx, params: route.params });
     } else if (route.name === 'space') {
       renderSpaceView(mainView, ctx);
     }

@@ -1,15 +1,15 @@
 {
-  "name": "خلاصة — جواهر الكتب العالمية بالعربي",
+  "name": "خلاصة — مكتبة الجواهر العميقة بالعربي",
   "short_name": "خلاصة",
-  "description": "ملخصات عميقة، قعدة قهوة بالمصري، وحلقات سريعة أوفلاين لأندر الكتب العالمية.",
+  "description": "قراءات عميقة، قعدة قهوة بالمصري، وفصول صوتية أوفلاين لأندر الكتب العالمية بلمسة بصرية فاخرة.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#F6F2EA",
-  "theme_color": "#1F6F5B",
+  "background_color": "#0C1014",
+  "theme_color": "#0C1014",
   "categories": ["books", "education", "lifestyle"],
   "icons": [
     {

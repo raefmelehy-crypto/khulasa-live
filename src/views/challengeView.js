@@ -1,5 +1,6 @@
 import { toArabicDigits, ltr, escapeHtml } from '../format.js';
 import { store } from '../store.js';
+import { renderIllustration } from '../illustrations.js';
 import { buildChallengeResultText, buildChallengeShareUrl, shareOrCopy } from '../share.js';
 
 export function renderChallengeView(container, { index, showToast }) {
@@ -70,7 +71,10 @@ export function renderChallengeView(container, { index, showToast }) {
               return `
               <div class="challenge-item ${mark ? `marked-${mark}` : ''}">
                 <div class="challenge-item-head">
-                  <span class="challenge-num">${toArabicDigits(i + 1)}</span>
+                  <div class="challenge-thumb-wrap">
+                    ${renderIllustration(b.coverKey, b.titleAr, 'challenge-thumb')}
+                    <span class="challenge-num">${toArabicDigits(i + 1)}</span>
+                  </div>
                   <a href="#/book/${encodeURIComponent(b.slug)}" class="challenge-book-link">
                     <span class="challenge-book-title">${escapeHtml(b.titleAr)}</span>
                     <span class="en-sub">${ltr(b.titleEn)} · ${ltr(b.author)}</span>

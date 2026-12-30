@@ -11,8 +11,8 @@ const CATEGORIES = [
 
 const FILTERS = [
   { id: 'all', label: 'الكل' },
-  { id: 'short', label: 'قصير (حتى ٧ د)' },
-  { id: 'long', label: 'متعمّق (أكثر من ٧ د)' },
+  { id: 'short', label: 'حتى ٢٠ د' },
+  { id: 'long', label: 'مطوّل (أكثر من ٢٠ د)' },
   { id: 'unread', label: 'لم أُنهِه' },
   { id: 'finished', label: 'مكتمل ✓' },
   { id: 'storytel', label: 'يستاهل Storytel' },
@@ -26,7 +26,7 @@ export function renderLibraryView(container, { index }) {
   container.innerHTML = `
     <section class="page-stack">
       <div class="greeting-header">
-        <p class="eyebrow">مكتبة جواهر مختارة بعناية</p>
+        <p class="eyebrow">✦ مكتبة جواهر عميقة مختارة بعناية</p>
         <h1 class="page-title">المكتبة (${toArabicDigits(index.length)})</h1>
       </div>
 
@@ -87,7 +87,7 @@ export function renderLibraryView(container, { index }) {
           ${renderIllustration(activeCatObj.coverKey, activeCatObj.label, 'cat-feature-illus')}
           <div class="cat-feature-copy">
             <strong>${escapeHtml(activeCatObj.label)}</strong>
-            <span>اختيارات نادرة بعيدة عن التكرار</span>
+            <span>قراءات عميقة وجواهر نادرة بعيدة عن التكرار</span>
           </div>
         </div>
       `;
@@ -98,8 +98,8 @@ export function renderLibraryView(container, { index }) {
     const filtered = index.filter((b) => {
       if (activeCategory !== 'all' && b.category !== activeCategory) return false;
       const isFinished = state.finishedBooks.includes(b.slug);
-      if (activeFilter === 'short' && b.readingMinutes > 7) return false;
-      if (activeFilter === 'long' && b.readingMinutes <= 7) return false;
+      if (activeFilter === 'short' && b.readingMinutes > 20) return false;
+      if (activeFilter === 'long' && b.readingMinutes <= 20) return false;
       if (activeFilter === 'finished' && !isFinished) return false;
       if (activeFilter === 'unread' && isFinished) return false;
       if (activeFilter === 'storytel' && !b.worthFullStorytel) return false;
@@ -129,25 +129,27 @@ export function renderLibraryView(container, { index }) {
         const isFinished = state.finishedBooks.includes(b.slug);
         return `
         <a href="#/book/${encodeURIComponent(b.slug)}" class="book-card" style="--book-accent: ${escapeHtml(b.accentColor)}">
-          <div class="book-card-cover">
-            ${renderIllustration(b.coverKey, b.titleAr, 'card-illus')}
+          <div class="book-card-cover-bleed">
+            ${renderIllustration(b.coverKey, b.titleAr, 'card-illus-bleed')}
+            <div class="card-scrim"></div>
             <span class="card-rarity">💎 ${escapeHtml(b.rarityLabelAr)}</span>
             ${isFinished ? '<span class="card-done-badge">✓ مكتمل</span>' : ''}
+            <span class="card-time-pill">⏱ ${formatMinutes(b.readingMinutes)}</span>
           </div>
           <div class="book-card-body">
             <div class="card-meta">
               <span>${escapeHtml(b.categoryLabelAr)}</span>
-              <span>${formatMinutes(b.readingMinutes)}</span>
+              <span>${toArabicDigits(b.year)}</span>
             </div>
             <h2 class="book-card-title">${escapeHtml(b.titleAr)}</h2>
             <p class="book-card-en">${ltr(b.titleEn)}</p>
-            <p class="book-card-author">${ltr(b.author)} · ${toArabicDigits(b.year)}</p>
+            <p class="book-card-author">${ltr(b.author)}</p>
             <p class="book-card-hook">${escapeHtml(b.hookAr)}</p>
             <div class="card-footer">
               <span class="storytel-chip ${b.worthFullStorytel ? 'yes' : 'no'}">
-                ${b.worthFullStorytel ? '🎧 يستاهل Storytel' : '⚡ الخلاصة كافية'}
+                ${b.worthFullStorytel ? '🎧 يستاهل Storytel' : '✦ القراءة هنا كافية'}
               </span>
-              ${doneEps > 0 ? `<span class="ep-prog">${toArabicDigits(doneEps)}/٥ حلقات</span>` : ''}
+              ${doneEps > 0 ? `<span class="ep-prog">${toArabicDigits(doneEps)}/٥ فصول</span>` : ''}
             </div>
           </div>
         </a>

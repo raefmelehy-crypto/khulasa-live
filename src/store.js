@@ -17,7 +17,7 @@ export function createDefaultState() {
       lastActiveDay: null,
     },
     prefs: {
-      theme: 'light',          // 'light' | 'dark'
+      theme: 'dark',           // 'dark' (rich obsidian gold) | 'light' (royal warm ivory)
       fontSize: 'md',          // 'md' | 'lg' | 'xl'
       showEnglishTerms: true,
       speechRate: 1.0,

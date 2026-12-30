@@ -83,11 +83,27 @@ function updateActiveNav(routeName) {
   });
 }
 
+const readProgressTrack = document.getElementById('read-progress-track');
+const readProgressFill = document.getElementById('read-progress-fill');
+
+function updateReadProgress() {
+  if (!readProgressTrack || readProgressTrack.hidden || !readProgressFill) return;
+  const scrollTop = window.scrollY || document.documentElement.scrollTop;
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+  readProgressFill.style.width = `${pct}%`;
+}
+window.addEventListener('scroll', updateReadProgress, { passive: true });
+
 async function renderCurrentRoute() {
   try {
     const index = await loadIndex();
     const route = parseRoute(window.location.hash);
     updateActiveNav(route.name);
+    if (readProgressTrack) {
+      readProgressTrack.hidden = route.name !== 'book';
+      if (readProgressFill) readProgressFill.style.width = '0%';
+    }
 
     const ctx = {
       index,
@@ -110,6 +126,7 @@ async function renderCurrentRoute() {
     }
 
     window.scrollTo({ top: 0, behavior: 'instant' });
+    updateReadProgress();
   } catch (err) {
     mainView.innerHTML = `
       <div class="empty-card">

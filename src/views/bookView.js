@@ -4,6 +4,15 @@ import { audio, AUDIO_SPEEDS } from '../audio.js';
 import { renderIllustration } from '../illustrations.js';
 import { buildBookWhatsAppText, buildDiscussionShareText, buildBookShareUrl, shareOrCopy } from '../share.js';
 
+function renderParagraphs(text, cls = '') {
+  return String(text || '')
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p class="${cls}">${escapeHtml(p)}</p>`)
+    .join('');
+}
+
 export async function renderBookView(container, { slug, params, loadBook, showToast }) {
   const book = await loadBook(slug);
   if (!book) {
@@ -22,7 +31,6 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
   let activeEp = Number(params?.ep) || 1;
   const state = store.getState();
   const isFinished = state.finishedBooks.includes(book.slug);
-  const doneEps = new Set(state.completedEpisodes[book.slug] || []);
   const showTerms = state.prefs.showEnglishTerms !== false;
   const audioStatus = audio.getStatus();
 
@@ -31,32 +39,44 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
       <div class="book-topbar-nav">
         <a href="#/library" class="back-btn" aria-label="العودة للمكتبة">→ المكتبة</a>
         <div class="book-top-actions">
-          <button type="button" id="share-book-btn" class="btn btn-soft btn-sm">شارك الخلاصة</button>
+          <button type="button" id="share-book-btn" class="btn btn-soft btn-sm">شارك الكتاب</button>
         </div>
       </div>
 
-      <!-- Editorial Book Header -->
+      <!-- Luxury Full-Bleed 3D Book Showcase -->
       <header class="book-hero">
-        <div class="book-hero-art">
-          ${renderIllustration(book.coverKey, book.titleAr, 'book-header-illus')}
+        <div class="book-hero-art-bleed">
+          ${renderIllustration(book.coverKey, book.titleAr, 'book-header-illus-bleed')}
+          <div class="hero-scrim"></div>
           <span class="rarity-pill">💎 ${escapeHtml(book.rarityLabelAr)}</span>
+          <span class="duration-pill">⏱ ${formatMinutes(book.readingMinutes)} قراءة عميقة</span>
         </div>
         <div class="book-hero-info">
           <span class="cat-tag">${escapeHtml(book.categoryLabelAr)}</span>
           <h1 class="book-title-ar">${escapeHtml(book.titleAr)}</h1>
           <p class="book-title-en">${ltr(book.titleEn)}</p>
           <p class="book-meta-line">
-            ${ltr(book.author)} · ${toArabicDigits(book.year)} · قراءة في ${formatMinutes(book.readingMinutes)}
+            ${ltr(book.author)} · ${toArabicDigits(book.year)} · ٥ فصول متعمّقة + قعدة قهوة
           </p>
           <p class="book-hook-lead">${escapeHtml(book.hookAr)}</p>
         </div>
       </header>
 
+      <!-- Bookworm Colleague Spotlight Note -->
+      ${book.bookwormNote
+        ? `
+        <section class="critic-card">
+          <div class="critic-label">💎 ليه الكتاب ده هيبهر دودة القراءة؟</div>
+          <p>${escapeHtml(book.bookwormNote)}</p>
+        </section>
+      `
+        : ''}
+
       <!-- Storytel 1-line Verdict -->
       <section class="verdict-card ${book.storytelVerdict.worthFull ? 'worth-yes' : 'worth-no'}">
         <div class="verdict-head">
           <span class="verdict-badge">
-            ${book.storytelVerdict.worthFull ? '🎧 يستاهل Storytel كامل: نعم' : '⚡ يستاهل Storytel كامل؟ لا، الخلاصة كافية'}
+            ${book.storytelVerdict.worthFull ? '🎧 يستاهل Storytel كامل: نعم' : '✦ يستاهل Storytel كامل؟ القراءة العميقة هنا كافية'}
           </span>
         </div>
         <p>${escapeHtml(book.storytelVerdict.reasonAr)}</p>
@@ -66,11 +86,11 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
       <section class="card listen-card" aria-label="الاستماع للكتاب">
         <div class="listen-head">
           <div>
-            <h3>🎧 استمع بصوت عربي</h3>
+            <h3>🎧 استمع للكتاب بالسماعات</h3>
             <p class="muted-xs" id="audio-hint">
               ${audioStatus.supported
-                ? 'شغّل القسم الحالي أو اسمع الكتاب كله متواصل بالسماعات.'
-                : 'المتصفح الحالي لا يدعم القراءة الصوتية — يمكنك القراءة بسلاسة.'}
+                ? 'شغّل القسم الحالي أو اسمع الكتاب كله متواصل (حوالي ٢٠ دقيقة) بسرعة تناسبك.'
+                : 'المتصفح الحالي لا يدعم القراءة الصوتية — يمكنك الاستمتاع بالقراءة العميقة بسلاسة.'}
             </p>
           </div>
         </div>
@@ -101,16 +121,16 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
         </div>
       </section>
 
-      <!-- 3 Reading Mode Tabs -->
+      <!-- 3 Rich Reading Mode Tabs -->
       <div class="segmented-tabs" role="tablist" aria-label="أسلوب القراءة">
         <button type="button" class="seg-tab ${activeTab === 'deep' ? 'active' : ''}" data-tab="deep" role="tab" aria-selected="${activeTab === 'deep'}">
-          الخلاصة العميقة
+          القراءة العميقة
         </button>
         <button type="button" class="seg-tab ${activeTab === 'coffee' ? 'active' : ''}" data-tab="coffee" role="tab" aria-selected="${activeTab === 'coffee'}">
           قعدة قهوة
         </button>
         <button type="button" class="seg-tab ${activeTab === 'episodes' ? 'active' : ''}" data-tab="episodes" role="tab" aria-selected="${activeTab === 'episodes'}">
-          ٥ حلقات
+          ٥ فصول صوتية
         </button>
       </div>
 
@@ -145,7 +165,7 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
           <h3>☕ ٣ أسئلة للنقاش على قهوة</h3>
           <button type="button" id="share-discuss-btn" class="pill-btn">نسخ لواتساب</button>
         </div>
-        <p class="muted-xs">ابعتهم لزميلتك بعد ما تقرأوا الخلاصة وشوفوا النقاش هيروح فين!</p>
+        <p class="muted-xs">ابعتهم لزميلتك بعد ما تقرأوا الكتاب وشوفوا النقاش هيروح فين!</p>
         <ol class="discuss-list">
           ${book.discussionQuestions.map((q) => `<li>${escapeHtml(q)}</li>`).join('')}
         </ol>
@@ -187,9 +207,11 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
       const ds = book.deepSummary;
       panel.innerHTML = `
         <div class="prose-stack">
-          <p class="prose-intro">${escapeHtml(ds.intro)}</p>
+          <div class="prose-intro-wrap">
+            ${renderParagraphs(ds.intro, 'prose-intro')}
+          </div>
 
-          <h2 class="prose-h2">الأفكار الأساسية</h2>
+          <h2 class="prose-h2">✦ محاور الكتاب العميقة</h2>
           <div class="idea-cards">
             ${ds.mainIdeas
               .map(
@@ -198,7 +220,7 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
                 <div class="idea-num">${toArabicDigits(idx + 1)}</div>
                 <div>
                   <h3>${escapeHtml(idea.title)}</h3>
-                  <p>${escapeHtml(idea.body)}</p>
+                  ${renderParagraphs(idea.body)}
                 </div>
               </div>
             `
@@ -206,21 +228,21 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
               .join('')}
           </div>
 
-          <h2 class="prose-h2">أهم القصص والأمثلة</h2>
+          <h2 class="prose-h2">✦ قصص وتجارب ومشاهد لا تُنسى</h2>
           <div class="story-cards">
             ${ds.storiesAndExamples
               .map(
                 (st) => `
               <div class="story-card">
                 <h3>${escapeHtml(st.title)}</h3>
-                <p>${escapeHtml(st.body)}</p>
+                ${renderParagraphs(st.body)}
               </div>
             `
               )
               .join('')}
           </div>
 
-          <h2 class="prose-h2">خطوات عملية تبدأ بيها النهاردة</h2>
+          <h2 class="prose-h2">✦ خطوات وتأملات عملية</h2>
           <ul class="steps-list">
             ${ds.practicalSteps.map((step) => `<li>${escapeHtml(step)}</li>`).join('')}
           </ul>
@@ -239,7 +261,7 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
     } else if (activeTab === 'coffee') {
       panel.innerHTML = `
         <div class="coffee-card">
-          <div class="coffee-badge">☕ بالعامية المصرية — كأننا قاعدين سوا</div>
+          <div class="coffee-badge">☕ قعدة قهوة مطوّلة بالعامية المصرية</div>
           <div class="prose-stack">
             ${book.egyptianCoffee.map((p) => `<p class="coffee-para">${escapeHtml(p)}</p>`).join('')}
           </div>
@@ -248,7 +270,7 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
     } else {
       panel.innerHTML = `
         <div class="episodes-stack">
-          <p class="muted-xs">٥ حلقات خفيفة — كل حلقة دقيقتين تقريباً. اضغط على أي حلقة أو اسمعهم ورا بعض.</p>
+          <p class="muted-xs">٥ فصول غنية — حوالي ٤ دقائق لكل فصل (~٢٠ دقيقة استماع متواصل). اضغط على أي فصل أو اسمعهم ورا بعض.</p>
           ${book.episodes
             .map((ep) => {
               const isDone = latestDone.has(ep.number);
@@ -259,16 +281,16 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
                   <span class="ep-num-badge">${isDone ? '✓' : toArabicDigits(ep.number)}</span>
                   <span class="ep-head-text">
                     <strong>${escapeHtml(ep.title)}</strong>
-                    <small>الحلقة ${toArabicDigits(ep.number)} · ${formatMinutes(ep.minutes)}</small>
+                    <small>الفصل ${toArabicDigits(ep.number)} · ${formatMinutes(ep.minutes)}</small>
                   </span>
                   <span class="ep-chevron" aria-hidden="true">${isOpen ? '−' : '+'}</span>
                 </button>
                 <div class="episode-body" ${isOpen ? '' : 'hidden'}>
-                  <p>${escapeHtml(ep.body)}</p>
+                  ${renderParagraphs(ep.body)}
                   <div class="ep-actions">
-                    <button type="button" class="btn btn-soft btn-sm" data-play-ep="${ep.number}">🎧 اسمع الحلقة</button>
+                    <button type="button" class="btn btn-soft btn-sm" data-play-ep="${ep.number}">🎧 اسمع الفصل</button>
                     <button type="button" class="btn ${isDone ? 'btn-soft' : 'btn-primary'} btn-sm" data-done-ep="${ep.number}">
-                      ${isDone ? '✓ تمت الحلقة' : 'علّمها كمكتملة'}
+                      ${isDone ? '✓ تم الفصل' : 'علّمه كمكتمل'}
                     </button>
                   </div>
                 </div>
@@ -287,7 +309,7 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
     }
     if (activeTab === 'episodes') {
       const ep = book.episodes.find((e) => e.number === activeEp) || book.episodes[0];
-      return [{ label: `الحلقة ${toArabicDigits(ep.number)}: ${ep.title}`, text: `${ep.title}. ${ep.body}` }];
+      return [{ label: `الفصل ${toArabicDigits(ep.number)}: ${ep.title}`, text: `${ep.title}. ${ep.body}` }];
     }
     const ds = book.deepSummary;
     const text = [
@@ -297,14 +319,14 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
       'خطوات عملية.',
       ...ds.practicalSteps,
     ].join('\n');
-    return [{ label: 'الخلاصة العميقة', text }];
+    return [{ label: 'القراءة العميقة الكاملة', text }];
   }
 
   function getFullBookAudioItems() {
     return [
       { label: 'قعدة قهوة — بالمصري', text: book.egyptianCoffee.join('\n') },
       ...book.episodes.map((e) => ({
-        label: `الحلقة ${toArabicDigits(e.number)}: ${e.title}`,
+        label: `الفصل ${toArabicDigits(e.number)}: ${e.title}`,
         text: `${e.title}. ${e.body}`,
       })),
     ];
@@ -323,7 +345,7 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
     });
   });
 
-  // Episode interactions (event delegation)
+  // Episode interactions
   panel.addEventListener('click', (e) => {
     const toggleBtn = e.target.closest('[data-toggle-ep]');
     if (toggleBtn) {
@@ -340,9 +362,9 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
         const ok = audio.playQueue({
           bookSlug: book.slug,
           title: book.titleAr,
-          items: [{ label: `الحلقة ${toArabicDigits(ep.number)}: ${ep.title}`, text: `${ep.title}. ${ep.body}` }],
+          items: [{ label: `الفصل ${toArabicDigits(ep.number)}: ${ep.title}`, text: `${ep.title}. ${ep.body}` }],
         });
-        showToast(ok ? `جاري تشغيل الحلقة ${toArabicDigits(ep.number)} 🎧` : 'القراءة الصوتية غير مدعومة في هذا المتصفح.');
+        showToast(ok ? `جاري تشغيل الفصل ${toArabicDigits(ep.number)} 🎧` : 'القراءة الصوتية غير مدعومة في هذا المتصفح.');
       }
       return;
     }
@@ -350,8 +372,7 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
     if (doneBtn) {
       const num = Number(doneBtn.dataset.doneEp);
       const marked = store.toggleEpisodeDone(book.slug, num);
-      showToast(marked ? `أحسنت! تم إنجاز الحلقة ${toArabicDigits(num)} ✓` : 'تم إلغاء علامة الإتمام.');
-      // Advance gently to next episode if done
+      showToast(marked ? `أحسنت! تم إنجاز الفصل ${toArabicDigits(num)} ✓` : 'تم إلغاء علامة الإتمام.');
       if (marked && num < book.episodes.length) {
         activeEp = num + 1;
       }

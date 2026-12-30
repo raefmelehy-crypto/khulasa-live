@@ -14,42 +14,43 @@ export async function renderTodayView(container, { index, loadBook, showToast })
   const progress = store.getGentleProgress();
   const finishedCount = state.finishedBooks.length;
 
-  // Suggest 2 other books to explore
-  const otherBooks = index.filter((b) => b.slug !== book.slug).slice(0, 3);
+  const galleryBooks = index.filter((b) => b.slug !== book.slug);
   const challengeAnswered = Object.keys(state.bookwormChallenge || {}).length;
 
   container.innerHTML = `
     <section class="page-stack">
       <div class="greeting-header">
-        <p class="eyebrow">${getTimeGreeting()}</p>
-        <h1 class="page-title">حلقتك النهاردة جاهزة</h1>
+        <p class="eyebrow">✦ ${getTimeGreeting()}</p>
+        <h1 class="page-title">رحلتك العميقة النهاردة</h1>
       </div>
 
-      <!-- Today's Daily Episode Hero Card (1-tap open or play) -->
+      <!-- Full-bleed Luxury 3D Hero Card -->
       <article class="hero-card" style="--book-accent: ${escapeHtml(book.accentColor)}">
-        <div class="hero-visual">
-          ${renderIllustration(book.coverKey, book.titleAr, 'hero-illus')}
+        <div class="hero-visual-bleed">
+          ${renderIllustration(book.coverKey, book.titleAr, 'hero-illus-bleed')}
+          <div class="hero-scrim"></div>
           <span class="rarity-pill">💎 ${escapeHtml(book.rarityLabelAr)}</span>
+          <span class="duration-pill">⏱ ${formatMinutes(book.readingMinutes)} عميقة</span>
         </div>
 
         <div class="hero-body">
           <div class="hero-meta-row">
             <span class="cat-tag">${escapeHtml(book.categoryLabelAr)}</span>
-            <span class="ep-counter">الحلقة ${toArabicDigits(nextEp.number)} من ${toArabicDigits(book.episodes.length)} · ${formatMinutes(nextEp.minutes)}</span>
+            <span class="ep-counter">الفصل ${toArabicDigits(nextEp.number)} من ${toArabicDigits(book.episodes.length)} · ${formatMinutes(nextEp.minutes)}</span>
           </div>
 
           <h2 class="hero-book-title">${escapeHtml(book.titleAr)}</h2>
           <p class="hero-book-en">${ltr(`${book.titleEn} — ${book.author}`)}</p>
 
           <div class="episode-preview">
-            <p class="ep-preview-label">حلقة اليوم:</p>
+            <p class="ep-preview-label">✦ من الفصل ${toArabicDigits(nextEp.number)}</p>
             <h3 class="ep-preview-title">${escapeHtml(nextEp.title)}</h3>
-            <p class="ep-preview-text">${escapeHtml(nextEp.body.slice(0, 130))}…</p>
+            <p class="ep-preview-text">${escapeHtml(nextEp.body.replace(/\n+/g, ' ').slice(0, 155))}…</p>
           </div>
 
           <div class="hero-actions">
             <button type="button" id="today-open-ep" class="btn btn-primary btn-lg">
-              اقرأ الحلقة الآن
+              ابدأ القراءة العميقة
             </button>
             <button type="button" id="today-listen-binge" class="btn btn-soft btn-lg">
               🎧 اسمع الكتاب كله
@@ -57,6 +58,33 @@ export async function renderTodayView(container, { index, loadBook, showToast })
           </div>
         </div>
       </article>
+
+      <!-- Horizontal 3D Visual Gallery Shelf -->
+      <section class="section-block">
+        <div class="section-head">
+          <h3>✦ معرض الجواهر</h3>
+          <a href="#/library" class="text-link">كل المكتبة (${toArabicDigits(index.length)})</a>
+        </div>
+        <div class="gallery-shelf" aria-label="معرض أغلفة الكتب ثلاثية الأبعاد">
+          ${galleryBooks
+            .map(
+              (b) => `
+            <a href="#/book/${encodeURIComponent(b.slug)}" class="shelf-card" style="--book-accent: ${escapeHtml(b.accentColor)}">
+              <div class="shelf-art">
+                ${renderIllustration(b.coverKey, b.titleAr, 'shelf-illus')}
+                <div class="shelf-scrim"></div>
+                <span class="shelf-time">${formatMinutes(b.readingMinutes)}</span>
+              </div>
+              <div class="shelf-meta">
+                <h4>${escapeHtml(b.titleAr)}</h4>
+                <p class="en-sub">${ltr(b.titleEn)}</p>
+              </div>
+            </a>
+          `
+            )
+            .join('')}
+        </div>
+      </section>
 
       <!-- Bookworm Colleague Challenge Banner -->
       <article class="challenge-banner" id="today-challenge-card" role="button" tabindex="0">
@@ -94,45 +122,18 @@ export async function renderTodayView(container, { index, loadBook, showToast })
           </div>
         </div>
       </article>
-
-      <!-- Curated Picks -->
-      <section class="section-block">
-        <div class="section-head">
-          <h3>جواهر أخرى في المكتبة</h3>
-          <a href="#/library" class="text-link">كل الكتب (${toArabicDigits(index.length)})</a>
-        </div>
-        <div class="mini-book-list">
-          ${otherBooks
-            .map(
-              (b) => `
-            <a href="#/book/${encodeURIComponent(b.slug)}" class="mini-book-card">
-              <div class="mini-book-accent" style="background: ${escapeHtml(b.accentColor)}"></div>
-              <div class="mini-book-info">
-                <div class="mini-book-top">
-                  <span class="mini-book-cat">${escapeHtml(b.categoryLabelAr)}</span>
-                  <span class="mini-book-time">${formatMinutes(b.readingMinutes)}</span>
-                </div>
-                <h4>${escapeHtml(b.titleAr)}</h4>
-                <p class="en-sub">${ltr(b.titleEn)}</p>
-              </div>
-            </a>
-          `
-            )
-            .join('')}
-        </div>
-      </section>
     </section>
   `;
 
   container.querySelector('#today-open-ep')?.addEventListener('click', () => {
-    navigateTo(`#/book/${encodeURIComponent(book.slug)}?tab=episodes&ep=${nextEp.number}`);
+    navigateTo(`#/book/${encodeURIComponent(book.slug)}?tab=deep`);
   });
 
   container.querySelector('#today-listen-binge')?.addEventListener('click', () => {
     const items = [
       { label: 'قعدة قهوة — بالمصري', text: book.egyptianCoffee.join('\n') },
       ...book.episodes.map((e) => ({
-        label: `الحلقة ${toArabicDigits(e.number)}: ${e.title}`,
+        label: `الفصل ${toArabicDigits(e.number)}: ${e.title}`,
         text: `${e.title}. ${e.body}`,
       })),
     ];

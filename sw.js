@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'khulasa-v1-10b-0i';
+const CACHE_VERSION = 'khulasa-v2-10b-15i';
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -30,7 +30,22 @@ const CORE_ASSETS = [
   "./data/books/piranesi.json",
   "./data/books/a-short-stay-in-hell.json",
   "./data/books/sum-forty-tales.json",
-  "./data/books/housekeeper-and-professor.json"
+  "./data/books/housekeeper-and-professor.json",
+  "./illustrations/book-a-short-stay-in-hell.webp",
+  "./illustrations/book-die-with-zero.webp",
+  "./illustrations/book-harry-august.webp",
+  "./illustrations/book-housekeeper-and-professor.webp",
+  "./illustrations/book-piranesi.webp",
+  "./illustrations/book-sum-forty-tales.webp",
+  "./illustrations/book-the-art-of-possibility.webp",
+  "./illustrations/book-the-comfort-crisis.webp",
+  "./illustrations/book-the-expectation-effect.webp",
+  "./illustrations/book-the-scout-mindset.webp",
+  "./illustrations/cat-fiction.webp",
+  "./illustrations/cat-life.webp",
+  "./illustrations/cat-psychology.webp",
+  "./illustrations/empty-shelf.webp",
+  "./illustrations/logo-3d.webp"
 ];
 
 self.addEventListener('install', (event) => {

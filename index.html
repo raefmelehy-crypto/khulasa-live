@@ -1,28 +1,26 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="light" data-font="md">
+<html lang="ar" dir="rtl" data-theme="dark" data-font="md">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>خلاصة — جواهر الكتب العالمية بالعربي</title>
-  <meta name="description" content="ملخصات عميقة، قعدة قهوة بالمصري، وحلقات سريعة أوفلاين لأندر الكتب العالمية — قراءة واستماع." />
-  <meta name="theme-color" content="#F6F2EA" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)" />
+  <meta name="description" content="قراءات عميقة (٢٠ دقيقة)، قعدة قهوة بالمصري، وفصول صوتية أوفلاين لأندر الكتب العالمية بلمسة بصرية فاخرة." />
+  <meta name="theme-color" content="#0C1014" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="خلاصة" />
 
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
 
-  <!-- Calm Arabic typography with instant offline fallback -->
+  <!-- Editorial Arabic typography: Amiri for literary headings/quotes + IBM Plex Sans Arabic for crisp body -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="./styles/main.css" />
   <script>
-    // Apply saved theme & font immediately to prevent flash
     (function () {
       try {
         var raw = localStorage.getItem('khulasa_state_v1');
@@ -37,37 +35,41 @@
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Sticky editorial top bar -->
+    <!-- Sticky luxury glass top bar -->
     <header class="topbar" role="banner">
       <div class="topbar-inner">
         <a href="#/today" class="brand" aria-label="خلاصة — الصفحة الرئيسية">
           <span class="brand-mark" id="brand-mark-slot" aria-hidden="true"></span>
           <span class="brand-text">
             <strong>خلاصة</strong>
-            <small>جواهر الكتب بالعربي</small>
+            <small>مكتبة الجواهر العميقة</small>
           </span>
         </a>
         <div class="topbar-actions">
           <button type="button" id="font-cycle-btn" class="icon-btn" aria-label="تغيير حجم الخط" title="حجم الخط">
             <span class="font-badge">أ+</span>
           </button>
-          <button type="button" id="theme-toggle-btn" class="icon-btn" aria-label="تبديل الوضع الليلي والنهاري" title="الوضع الليلي/النهاري">
-            <span id="theme-icon" aria-hidden="true">☾</span>
+          <button type="button" id="theme-toggle-btn" class="icon-btn" aria-label="تبديل المظهر الفخم الليلي والعاجي النهاري" title="تبديل المظهر">
+            <span id="theme-icon" aria-hidden="true">☀</span>
           </button>
         </div>
       </div>
+      <!-- Subtle reading progress line on Book view -->
+      <div id="read-progress-track" class="read-progress-track" hidden>
+        <div id="read-progress-fill" class="read-progress-fill"></div>
+      </div>
     </header>
 
-    <!-- Offline status pill (hidden unless offline) -->
+    <!-- Offline status pill -->
     <div id="offline-banner" class="offline-banner" role="status" aria-live="polite" hidden>
-      <span>أنت تتصفح أوفلاين — كل الكتب وملاحظاتك متاحة بالكامل.</span>
+      <span>أنت تتصفح أوفلاين — كل الكتب والصور الثلاثية الأبعاد وملاحظاتك متاحة بالكامل.</span>
     </div>
 
     <!-- Main dynamic viewport -->
     <main id="main-view" class="main-view" role="main" tabindex="-1">
       <div class="loading-state">
         <div class="loading-pulse"></div>
-        <p>جاري تجهيز مكتبة خلاصة…</p>
+        <p>جاري تجهيز مكتبة خلاصة الفاخرة…</p>
       </div>
     </main>
 
@@ -79,7 +81,7 @@
           <div id="mini-title" class="mini-title"></div>
           <div id="mini-subtitle" class="mini-subtitle"></div>
         </div>
-        <button type="button" id="mini-speed-btn" class="mini-pill" aria-label="تغيير سرعة الصوت">١× </button>
+        <button type="button" id="mini-speed-btn" class="mini-pill" aria-label="تغيير سرعة الصوت">١×</button>
         <button type="button" id="mini-stop-btn" class="mini-btn ghost" aria-label="إغلاق المشغّل">✕</button>
       </div>
     </aside>
@@ -87,7 +89,7 @@
     <!-- Toast notification -->
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-    <!-- Mobile-first Bottom Navigation (4 clear tabs, >=44px hit targets) -->
+    <!-- Mobile-first Luxury Bottom Navigation -->
     <nav class="bottom-nav" aria-label="التنقل الرئيسي">
       <a href="#/today" class="nav-item" data-tab="today">
         <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>

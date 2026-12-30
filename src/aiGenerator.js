@@ -7,9 +7,10 @@
 const GEMINI_KEY_STORAGE = 'khulasa_gemini_key_v1';
 
 const CATEGORY_MAP = {
+  arabic_fiction: { label: 'روايات عربية بتشدّك', coverKey: 'cat-arabic-fiction', accent: '#B8843B' },
+  fiction: { label: 'روايات عالمية بتشدّك', coverKey: 'cat-fiction', accent: '#2C8A8E' },
   espionage: { label: 'مخابرات وجاسوسية حقيقية', coverKey: 'cat-espionage', accent: '#3E628F' },
   stories: { label: 'طرائف ومواقف واقعية', coverKey: 'cat-stories', accent: '#C47D3B' },
-  fiction: { label: 'روايات وحكايات بتشدّك', coverKey: 'cat-fiction', accent: '#2C8A8E' },
   psychology: { label: 'علم نفس وتفكير ذكي', coverKey: 'cat-psychology', accent: '#289176' },
   life: { label: 'تطوير ذات وفلسفة حياة', coverKey: 'cat-life', accent: '#C6903B' },
 };

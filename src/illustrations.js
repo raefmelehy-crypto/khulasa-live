@@ -13,6 +13,7 @@ const AVAILABLE_ART = {
   "book-the-comfort-crisis": "./illustrations/book-the-comfort-crisis.webp",
   "book-the-expectation-effect": "./illustrations/book-the-expectation-effect.webp",
   "book-the-scout-mindset": "./illustrations/book-the-scout-mindset.webp",
+  "cat-arabic-fiction": "./illustrations/cat-arabic-fiction.webp",
   "cat-espionage": "./illustrations/cat-espionage.webp",
   "cat-fiction": "./illustrations/cat-fiction.webp",
   "cat-life": "./illustrations/cat-life.webp",

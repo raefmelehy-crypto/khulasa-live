@@ -47,7 +47,8 @@ export function renderSpaceView(container, { index, showToast, applyPrefs, getDe
             <div class="two-col-row">
               <input type="text" id="ai-book-author" class="text-input" placeholder="المؤلف (اختياري)…" ${isGenerating ? 'disabled' : ''} />
               <select id="ai-book-cat" class="sleep-select full-w" aria-label="التصنيف" ${isGenerating ? 'disabled' : ''}>
-                <option value="fiction">روايات بتشدّك ✨</option>
+                <option value="arabic_fiction">روايات عربية 🌙</option>
+                <option value="fiction">روايات عالمية ✨</option>
                 <option value="espionage">مخابرات حقيقية 🕵️</option>
                 <option value="stories">طرائف وواقع 😄</option>
                 <option value="psychology">علم نفس وتفاوض</option>

@@ -4,9 +4,10 @@ import { renderIllustration } from '../illustrations.js';
 
 const CATEGORIES = [
   { id: 'all', label: 'الكل', coverKey: null },
+  { id: 'arabic_fiction', label: 'روايات عربية 🌙', coverKey: 'cat-arabic-fiction' },
+  { id: 'fiction', label: 'روايات عالمية ✨', coverKey: 'cat-fiction' },
   { id: 'espionage', label: 'مخابرات حقيقية 🕵️', coverKey: 'cat-espionage' },
   { id: 'stories', label: 'طرائف وواقع 😄', coverKey: 'cat-stories' },
-  { id: 'fiction', label: 'روايات بتشدّك ✨', coverKey: 'cat-fiction' },
   { id: 'psychology', label: 'علم نفس وتفاوض', coverKey: 'cat-psychology' },
   { id: 'life', label: 'تطوير ذات وحياة', coverKey: 'cat-life' },
 ];
@@ -30,7 +31,7 @@ export function renderLibraryView(container, { index }) {
     <section class="page-stack">
       <div class="library-header-row">
         <div class="greeting-header">
-          <p class="eyebrow">✦ مكتبة جواهر عميقة في ٥ مجالات</p>
+          <p class="eyebrow">✦ مكتبة روايات وكتب عميقة في ٦ مجالات</p>
           <h1 class="page-title">المكتبة (${toArabicDigits(index.length)})</h1>
         </div>
         <a href="#/space" class="btn btn-soft btn-sm">✨ اطلب كتاب</a>

@@ -6,11 +6,13 @@ import {
   buildChallengeResultText,
   buildChallengeShareUrl,
   buildPersonalChallengeInviteText,
+  buildWhatsAppDirectUrl,
   shareOrCopy,
 } from '../share.js';
 
 const WARM_PRIORITY_CATS = { arabic_fiction: 1, fiction: 2, stories: 3, life: 4, psychology: 5, espionage: 6 };
 const BOOKWORM_PRIORITY_CATS = { fiction: 1, arabic_fiction: 2, espionage: 3, psychology: 4, stories: 5, life: 6 };
+const QUICK_RATINGS = [5.5, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5];
 
 function getBooksForScope(index, mode, focus) {
   let list = [...index];
@@ -19,12 +21,15 @@ function getBooksForScope(index, mode, focus) {
   } else if (focus === 'novels') {
     list = list.filter((b) => b.category === 'arabic_fiction' || b.category === 'fiction');
   }
-  // Keep iconic/famous order as indexed when already curated, otherwise group by priority
   if (focus === 'all') {
     const weights = mode === 'warm' ? WARM_PRIORITY_CATS : BOOKWORM_PRIORITY_CATS;
     list.sort((a, b) => (weights[a.category] || 9) - (weights[b.category] || 9));
   }
   return list;
+}
+
+function fmtRating(val) {
+  return toArabicDigits(Number(val).toFixed(1));
 }
 
 export function renderChallengeView(container, { index, showToast, params = {} }) {
@@ -42,11 +47,17 @@ export function renderChallengeView(container, { index, showToast, params = {} }
 
   function draw() {
     const orderedBooks = getBooksForScope(index, mode, activeFocus);
-    const marks = store.getState().bookwormChallenge || {};
+    const state = store.getState();
+    const marks = state.bookwormChallenge || {};
+    const ratings = state.challengeRatings || {};
     const total = orderedBooks.length;
-    const readCount = orderedBooks.filter((b) => marks[b.slug] === 'read').length;
-    const newCount = orderedBooks.filter((b) => marks[b.slug] === 'new').length;
+
+    const readBooks = orderedBooks.filter((b) => marks[b.slug] === 'read');
+    const newBooks = orderedBooks.filter((b) => marks[b.slug] === 'new');
+    const readCount = readBooks.length;
+    const newCount = newBooks.length;
     const answered = readCount + newCount;
+    const recCount = readBooks.filter((b) => typeof ratings[b.slug] === 'number' && ratings[b.slug] >= 7.0).length;
 
     const scopeLabel =
       activeFocus === 'arabic_novels'
@@ -56,66 +67,53 @@ export function renderChallengeView(container, { index, showToast, params = {} }
           : 'مكتبة خلاصة الكاملة';
 
     const eyebrowText = recipientName
-      ? isWarm
-        ? `🌷 تحدّي ${scopeLabel} — مخصّص لـ ${recipientName}`
-        : `💎 تحدّي دودة الروايات — مخصّص لـ ${recipientName}`
-      : isWarm
-        ? `🌷 تحدّي ${scopeLabel}`
-        : `💎 تحدّي ${scopeLabel}`;
+      ? `💎 تحدّي دودة الكتب — مخصّص لـ ${recipientName}`
+      : `💎 تحدّي ${scopeLabel}`;
 
     const pageTitle = recipientName
-      ? isWarm
-        ? `أهلاً يا ${recipientName}`
-        : `أهلاً يا ${recipientName}… هل قرأتِ ده؟`
+      ? `يا دودة الكتب يا ${recipientName}… هل قرأتِ ده؟`
       : 'هل قرأتِ ده؟';
 
-    const readBtnLabel = isWarm ? '✓ قريتها قبل كده' : '✓ قريتها قبل كده';
-    const newBtnLabel = isWarm ? '✨ نفسي أقرأها / أسمعها!' : '💎 جديدة عليّ!';
-    const countReadLabel = 'قريتها';
-    const countNewLabel = isWarm ? 'نفسي أقرأها ✨' : 'جديدة عليّ 💎';
+    const readBtnLabel = '✓ قريتها قبل كده';
+    const newBtnLabel = '💎 جديدة عليّ!';
 
-    let verdictHeadline = isWarm
-      ? recipientName
-        ? `تحدّي ${scopeLabel} مخصوص عشانك يا ${recipientName} 🌷`
-        : `اختاري رواياتك المفضّلة على رواقة 🌷`
-      : recipientName
-        ? `جاهزة يا ${recipientName} لتحدّي «دودة الروايات»؟`
-        : 'جاهزين نختبر «دودة القراءة»؟';
+    let verdictHeadline = recipientName
+      ? `جاهزة يا ${recipientName} لتحدّي ${scopeLabel}؟`
+      : 'جاهزين نختبر «دودة الكتب»؟';
 
-    let verdictBody =
-      activeFocus === 'arabic_novels'
-        ? `أشهر ${toArabicDigits(total)} روايات عربية حائزة على الجوائز (كلها بدون حرق النهاية!) — علّمي اللي قريتيها واللي نفسك تسمعيها.`
-        : activeFocus === 'novels'
-          ? `أشهر ${toArabicDigits(total)} رواية عربية وعالمية (كلها بدون حرق النهاية!) — ورّينا هتجيبى كام من ${toArabicDigits(total)}!`
-          : `عدّي على الـ ${toArabicDigits(total)} كتاب ورواية دول وعلّم كل واحد: «قريته» ولا «جديد عليّ!».`;
+    let verdictBody = `علّمي كل رواية: «قريتها» (ويمكنك تقييمها من ١٠ بكسر زي ٧.٥ أو ٨.٤ — واللي فوق ٧/١٠ هتترشّح للبرنامج ⭐) أو «جديدة عليّ!»، ولما تخلّصي دوسي زر واتساب تبعتي النتيجة!`;
 
     const highNewThreshold = Math.max(3, Math.ceil(total * 0.55));
     const midNewThreshold = Math.max(2, Math.ceil(total * 0.25));
     const proReadThreshold = Math.max(3, Math.ceil(total * 0.65));
 
     if (answered > 0) {
-      if (isWarm) {
-        verdictHeadline =
-          answered === total && readCount >= proReadThreshold
-            ? `أنتِ ملكة الروايات بجد! 👑 (${toArabicDigits(readCount)} من ${toArabicDigits(total)})`
-            : newCount > 0
-              ? `قائمة روايات تحفة! اخترتِ ${toArabicDigits(newCount)} جديدة ✨`
-              : `علّمتِ ${toArabicDigits(answered)} من ${toArabicDigits(total)} 🌷`;
-        verdictBody = `قريتي ${toArabicDigits(readCount)} · نفسك تقرئي/تسمعي ${toArabicDigits(newCount)}. ابعتي النتيجة على واتساب!`;
-      } else if (newCount >= highNewThreshold) {
+      if (newCount >= highNewThreshold) {
         verdictHeadline = `خلاصة كسبت التحدّي! 💎 (${toArabicDigits(newCount)} جديدة عليكِ)`;
-        verdictBody = `قريتي ${toArabicDigits(readCount)} من أصل ${toArabicDigits(total)} — يعني لسه فيه كنز روايات جديد تستكشفيه!`;
+        verdictBody = `قريتي ${toArabicDigits(readCount)} من ${toArabicDigits(total)} · ترشيحاتك القوية (≥ ٧/١٠): ${toArabicDigits(recCount)}. ابعتي النتيجة على واتساب!`;
       } else if (newCount >= midNewThreshold) {
         verdictHeadline = `مفاجأة حلوة! اكتشفتِ ${toArabicDigits(newCount)} جديدة`;
-        verdictBody = `رغم إنك قارئة تقيلة (${toArabicDigits(readCount)} من ${toArabicDigits(total)})، لسه في روايات تستاهل القراءة.`;
+        verdictBody = `قريتي ${toArabicDigits(readCount)} من ${toArabicDigits(total)} · ترشيحاتك للبرنامج (≥ ٧/١٠): ${toArabicDigits(recCount)}.`;
       } else if (answered === total && readCount >= proReadThreshold) {
-        verdictHeadline = `أنتِ دودة روايات أصلي فعلاً! 🏆 (${toArabicDigits(readCount)} من ${toArabicDigits(total)})`;
-        verdictBody = 'قريتي أغلب القائمة؟ ادخلي «مساحتي» واطلبي أي رواية تانية تحبّيها فوراً!';
+        verdictHeadline = `أنتِ دودة كتب أصلي فعلاً! 🏆 (${toArabicDigits(readCount)} من ${toArabicDigits(total)})`;
+        verdictBody = `ترشيحاتك القوية للبرنامج (≥ ٧/١٠): ${toArabicDigits(recCount)} — ابعتي النتيجة على واتساب دلوقتي!`;
       } else {
         verdictHeadline = `تقدّم التحدّي: ${toArabicDigits(answered)} من ${toArabicDigits(total)}`;
-        verdictBody = `قريت ${toArabicDigits(readCount)} · جديد عليّ ${toArabicDigits(newCount)}. كمّل الباقي وشارك النتيجة!`;
+        verdictBody = `قريتي ${toArabicDigits(readCount)} · ترشيحات للبرنامج (≥ ٧/١٠): ${toArabicDigits(recCount)} · جديدة عليكِ ${toArabicDigits(newCount)}.`;
       }
     }
+
+    const resultText = buildChallengeResultText({
+      readCount,
+      newCount,
+      total,
+      readItems: readBooks.map((b) => ({ titleAr: b.titleAr, rating: ratings[b.slug] })),
+      newTitles: newBooks.map((b) => b.titleAr),
+      recipientName,
+      mode,
+      focus: activeFocus,
+    });
+    const waDirectHref = buildWhatsAppDirectUrl(resultText);
 
     container.innerHTML = `
       <section class="page-stack">
@@ -150,14 +148,17 @@ export function renderChallengeView(container, { index, showToast, params = {} }
           </div>
 
           <div class="challenge-counts">
-            <span>${countReadLabel}: <strong>${toArabicDigits(readCount)}</strong></span>
-            <span>${countNewLabel}: <strong>${toArabicDigits(newCount)}</strong></span>
-            <span>المتبقي: <strong>${toArabicDigits(total - answered)}</strong></span>
+            <span>قريتها: <strong>${toArabicDigits(readCount)}</strong></span>
+            <span>⭐ ترشيح (≥ ٧): <strong>${toArabicDigits(recCount)}</strong></span>
+            <span>جديدة 💎: <strong>${toArabicDigits(newCount)}</strong></span>
           </div>
 
           <div class="challenge-share-row">
-            <button type="button" id="share-challenge-btn" class="btn btn-primary">
-              ${isWarm ? 'ابعتي النتيجة على واتساب 🌷' : 'شارك النتيجة على واتساب'}
+            <a id="wa-direct-challenge-btn" href="${escapeHtml(waDirectHref)}" target="_blank" rel="noopener" class="btn btn-primary">
+              📲 ابعت النتيجة على واتساب
+            </a>
+            <button type="button" id="share-challenge-btn" class="btn btn-soft">
+              📋 نسخ
             </button>
             ${answered > 0
               ? '<button type="button" id="reset-challenge-btn" class="btn btn-soft">إعادة</button>'
@@ -174,7 +175,7 @@ export function renderChallengeView(container, { index, showToast, params = {} }
               type="text"
               id="invite-name"
               class="text-input"
-              placeholder="اكتب الاسم (مثلاً اسم صديق أو زميل)…"
+              placeholder="اكتب الاسم (مثلاً: ندى أو رباب)…"
               value="${escapeHtml(recipientName)}"
               required
             />
@@ -185,8 +186,8 @@ export function renderChallengeView(container, { index, showToast, params = {} }
                 <option value="all" ${activeFocus === 'all' ? 'selected' : ''}>📚 المكتبة كلها (${toArabicDigits(index.length)})</option>
               </select>
               <select id="invite-mode" class="text-input" aria-label="أسلوب التحدّي">
-                <option value="bookworm" ${mode === 'bookworm' ? 'selected' : ''}>💎 أسلوب دودة القراءة</option>
-                <option value="warm" ${mode === 'warm' ? 'selected' : ''}>🌷 أسلوب القعدة الحلوة</option>
+                <option value="bookworm" ${mode === 'bookworm' ? 'selected' : ''}>💎 دودة الكتب</option>
+                <option value="warm" ${mode === 'warm' ? 'selected' : ''}>🌷 القعدة الحلوة</option>
               </select>
             </div>
             <label for="invite-note" class="sr-only">رسالة قصيرة اختيارية</label>
@@ -204,11 +205,15 @@ export function renderChallengeView(container, { index, showToast, params = {} }
           </form>
         </details>
 
-        <!-- Interactive checklist -->
+        <!-- Interactive checklist with decimal rating (1.0 - 10.0) for read books -->
         <div class="challenge-list">
           ${orderedBooks
             .map((b, i) => {
               const mark = marks[b.slug];
+              const rating = ratings[b.slug];
+              const hasRating = typeof rating === 'number';
+              const displayScore = hasRating ? rating : 7.5;
+              const isRec = hasRating && rating >= 7.0;
               return `
               <div class="challenge-item ${mark ? `marked-${mark}` : ''}">
                 <div class="challenge-item-head">
@@ -240,11 +245,63 @@ export function renderChallengeView(container, { index, showToast, params = {} }
                     ${newBtnLabel}
                   </button>
                 </div>
+
+                ${
+                  mark === 'read'
+                    ? `
+                  <div class="rating-panel" data-rating-panel="${escapeHtml(b.slug)}">
+                    <div class="rating-panel-head">
+                      <span class="rating-label">تقييمك من ١٠ (لو ≥ ٧ تترشّح للبرنامج):</span>
+                      <span class="rating-badge ${isRec ? 'recommended' : ''}" data-rating-val="${escapeHtml(b.slug)}">
+                        ${hasRating ? `${fmtRating(rating)} / ١٠ ${isRec ? '⭐ ترشيح!' : ''}` : 'حرّك للتقييم'}
+                      </span>
+                    </div>
+                    <div class="rating-slider-row">
+                      <button type="button" class="rating-step-btn" data-step-slug="${escapeHtml(b.slug)}" data-delta="-0.1" aria-label="إنقاص التقييم 0.1">−٠.١</button>
+                      <input
+                        type="range"
+                        class="rating-range"
+                        min="1"
+                        max="10"
+                        step="0.1"
+                        value="${displayScore.toFixed(1)}"
+                        data-range-slug="${escapeHtml(b.slug)}"
+                        aria-label="تقييم ${escapeHtml(b.titleAr)} من ١٠"
+                      />
+                      <button type="button" class="rating-step-btn" data-step-slug="${escapeHtml(b.slug)}" data-delta="0.1" aria-label="زيادة التقييم 0.1">+٠.١</button>
+                    </div>
+                    <div class="rating-presets">
+                      ${QUICK_RATINGS.map(
+                        (q) => `
+                        <button
+                          type="button"
+                          class="rating-preset-btn ${hasRating && Math.abs(rating - q) < 0.05 ? 'active' : ''}"
+                          data-preset-slug="${escapeHtml(b.slug)}"
+                          data-preset-val="${q.toFixed(1)}"
+                        >
+                          ${fmtRating(q)}
+                        </button>
+                      `
+                      ).join('')}
+                    </div>
+                  </div>
+                `
+                    : ''
+                }
               </div>
             `;
             })
             .join('')}
         </div>
+
+        <!-- Bottom Return-to-WhatsApp CTA so recipient never misses sending back her score -->
+        <article class="card challenge-bottom-cta">
+          <h3>خلّصتِ التعليم والتقييم؟ 🎯</h3>
+          <p class="muted-xs">اضغطي الزر ده عشان ترجع لي النتيجة وتقييماتك (خصوصاً اللي فوق ٧/١٠) مباشرة على واتساب!</p>
+          <a href="${escapeHtml(waDirectHref)}" target="_blank" rel="noopener" class="btn btn-primary btn-lg full-w">
+            📲 ابعت النتيجة والتقييمات على واتساب
+          </a>
+        </article>
       </section>
     `;
 
@@ -264,31 +321,63 @@ export function renderChallengeView(container, { index, showToast, params = {} }
       });
     });
 
-    container.querySelector('#share-challenge-btn')?.addEventListener('click', async () => {
-      const latest = store.getState().bookwormChallenge || {};
-      const rCount = orderedBooks.filter((b) => latest[b.slug] === 'read').length;
-      const newBooks = orderedBooks.filter((b) => latest[b.slug] === 'new');
-      const text = buildChallengeResultText({
-        readCount: rCount,
-        newCount: newBooks.length,
-        total: orderedBooks.length,
-        newTitles: newBooks.map((b) => `${b.titleAr} (${b.titleEn})`),
-        recipientName,
-        mode,
-        focus: activeFocus,
+    // Live slider preview while dragging, persist on release/change
+    container.querySelectorAll('.rating-range').forEach((inp) => {
+      const slug = inp.dataset.rangeSlug;
+      inp.addEventListener('input', () => {
+        const val = parseFloat(inp.value);
+        const badge = container.querySelector(`[data-rating-val="${CSS.escape(slug)}"]`);
+        if (badge && !Number.isNaN(val)) {
+          const rec = val >= 7.0;
+          badge.textContent = `${fmtRating(val)} / ١٠ ${rec ? '⭐ ترشيح!' : ''}`;
+          badge.classList.toggle('recommended', rec);
+        }
       });
+      inp.addEventListener('change', () => {
+        const val = parseFloat(inp.value);
+        if (!Number.isNaN(val)) {
+          store.setChallengeRating(slug, val);
+          draw();
+        }
+      });
+    });
+
+    // Fine-tune +/- 0.1 stepper buttons
+    container.querySelectorAll('.rating-step-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slug = btn.dataset.stepSlug;
+        const delta = parseFloat(btn.dataset.delta);
+        const cur = typeof store.getState().challengeRatings[slug] === 'number'
+          ? store.getState().challengeRatings[slug]
+          : 7.5;
+        store.setChallengeRating(slug, cur + delta);
+        draw();
+      });
+    });
+
+    // Quick preset chips (5.5 .. 9.5)
+    container.querySelectorAll('.rating-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slug = btn.dataset.presetSlug;
+        const val = parseFloat(btn.dataset.presetVal);
+        store.setChallengeRating(slug, val);
+        draw();
+      });
+    });
+
+    container.querySelector('#share-challenge-btn')?.addEventListener('click', async () => {
       const res = await shareOrCopy({
-        title: recipientName ? `تحدّي ${recipientName} — خلاصة` : 'تحدّي الروايات — خلاصة',
-        text,
+        title: recipientName ? `تحدّي ${recipientName} — خلاصة` : 'تحدّي دودة الكتب — خلاصة',
+        text: resultText,
         url: buildChallengeShareUrl({ to: recipientName, mode, focus: activeFocus }),
       });
-      if (res === 'copied') showToast('تم نسخ رسالة التحدّي لواتساب! 💎');
+      if (res === 'copied') showToast('تم نسخ النتيجة والتقييمات — الصقيها في واتساب! 💎');
       else if (res === 'shared') showToast('تمت المشاركة بنجاح ✓');
     });
 
     container.querySelector('#reset-challenge-btn')?.addEventListener('click', () => {
       store.resetChallenge();
-      showToast('تم تصفير التحدّي.');
+      showToast('تم تصفير التحدّي والتقييمات.');
       draw();
     });
 

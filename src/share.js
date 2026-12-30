@@ -78,34 +78,48 @@ export function buildDiscussionShareText(book) {
   ].join('\n');
 }
 
-export function buildChallengeResultText({ readCount, newCount, total, newTitles, recipientName = '', mode = 'bookworm', focus = '' }) {
+export function buildWhatsAppDirectUrl(text) {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+export function buildChallengeResultText({
+  readCount,
+  newCount,
+  total,
+  readItems = [],
+  newTitles = [],
+  recipientName = '',
+  mode = 'bookworm',
+  focus = '',
+}) {
   const url = buildChallengeShareUrl({ to: recipientName, mode, focus });
-  const sample = newTitles.slice(0, 3).map((t) => `• ${t}`).join('\n');
   const noun = focus === 'arabic_novels' ? 'رواية عربية' : focus === 'novels' ? 'رواية' : 'كتاب';
-  if (mode === 'warm') {
-    const header = recipientName
-      ? `🌷 *نتيجة ${recipientName} في تحدّي الروايات («خلاصة»)*`
-      : `🌷 *اختياراتي في تحدّي الروايات («خلاصة»)*`;
-    return [
-      header,
-      `قريت ${toArabicDigits(readCount)} من ${toArabicDigits(total)} ${noun} — ونفسي أقرأ/أسمع ${toArabicDigits(newCount)} جديدة!`,
-      sample ? `\nأول روايات شدّتني:\n${sample}` : '',
-      '',
-      `الرابط 👇`,
-      url,
-    ]
-      .filter(Boolean)
-      .join('\n');
-  }
+
+  const recommended = readItems
+    .filter((it) => typeof it.rating === 'number' && it.rating >= 7.0)
+    .sort((a, b) => b.rating - a.rating);
+  const otherRead = readItems.filter((it) => !(typeof it.rating === 'number' && it.rating >= 7.0));
+
+  const formatScore = (num) => toArabicDigits(Number(num).toFixed(1));
+
+  const recLines = recommended.map((it) => `⭐ ${it.titleAr} — ${formatScore(it.rating)} / ١٠`).join('\n');
+  const otherLines = otherRead
+    .map((it) => (typeof it.rating === 'number' ? `• ${it.titleAr} — ${formatScore(it.rating)} / ١٠` : `• ${it.titleAr}`))
+    .join('\n');
+  const newLines = newTitles.slice(0, 8).map((t) => `💎 ${t}`).join('\n');
+
   const header = recipientName
-    ? `💎 *نتيجة ${recipientName} في تحدّي دودة الروايات («خلاصة»)*`
-    : `💎 *تحدّي دودة القراءة في «خلاصة»*`;
+    ? `💎 *نتيجة ${recipientName} في تحدّي دودة الكتب («خلاصة»)*`
+    : `💎 *نتيجتي في تحدّي دودة الكتب («خلاصة»)*`;
+
   return [
     header,
-    `قريت ${toArabicDigits(readCount)} من ${toArabicDigits(total)} ${noun} — واكتشفت ${toArabicDigits(newCount)} جديدة عليّ!`,
-    sample ? `\nأول روايات شدّتني:\n${sample}` : '',
+    `قريت ${toArabicDigits(readCount)} من ${toArabicDigits(total)} ${noun} — وجديد عليّ ${toArabicDigits(newCount)}!`,
+    recLines ? `\n🏆 *ترشيحات قوية للبرنامج (٧٠٪ فأكثر — من ١٠):*\n${recLines}` : '',
+    otherLines ? `\n✅ *قريتها أيضاً:*\n${otherLines}` : '',
+    newLines ? `\n✨ *جديدة عليّ:*\n${newLines}` : '',
     '',
-    `جرّب التحدّي وشوف كام واحد قريتهم قبل كده 👇`,
+    `رابط التحدّي 👇`,
     url,
   ]
     .filter(Boolean)

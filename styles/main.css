@@ -2045,6 +2045,117 @@ body.has-mini-player .main-view {
   gap: 8px;
 }
 
+/* Book Decimal Rating Panel (1.0 - 10.0) inside Challenge */
+.rating-panel {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-recessed);
+  border: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rating-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rating-label {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.rating-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.rating-badge.recommended {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--gold);
+}
+
+.rating-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rating-step-btn {
+  min-width: 48px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.rating-range {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+.rating-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rating-preset-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rating-preset-btn.active {
+  background: var(--gold);
+  color: #14120F;
+  border-color: var(--gold);
+}
+
+.challenge-bottom-cta {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-color: var(--border-strong);
+}
+
+.challenge-bottom-cta h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--gold);
+}
+
 /* ==========================================================================
    Responsive Enhancements
    ========================================================================== */

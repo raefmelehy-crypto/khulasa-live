@@ -160,14 +160,32 @@ async function renderCurrentRoute() {
 }
 
 // Mini Audio Player sync
+let lastShownAudioError = '';
 function syncMiniPlayer(status) {
+  if (status.lastError && status.lastError !== lastShownAudioError) {
+    lastShownAudioError = status.lastError;
+    showToast(status.lastError);
+  } else if (!status.lastError) {
+    lastShownAudioError = '';
+  }
+
   if (!miniPlayer) return;
   miniPlayer.hidden = !status.active;
   document.body.classList.toggle('has-mini-player', status.active);
   if (!status.active) return;
+
   miniTitle.textContent = status.title;
-  miniSubtitle.textContent = status.subtitle || 'استماع';
-  miniPlayBtn.textContent = status.playing ? '❚❚' : '▶';
+  if (status.loading) {
+    miniSubtitle.textContent = `⏳ جاري تجهيز الصوت الحي… ${status.subtitle || ''}`.trim();
+    miniPlayBtn.textContent = '…';
+  } else {
+    const speakerTag =
+      status.engine === 'elevenlabs' && status.activeVoiceName
+        ? `🎙️ ${status.activeVoiceName}${status.fromCache ? ' ⚡' : ''} · `
+        : '';
+    miniSubtitle.textContent = `${speakerTag}${status.subtitle || 'استماع'}`;
+    miniPlayBtn.textContent = status.playing ? '❚❚' : '▶';
+  }
   miniSpeedBtn.textContent = formatSpeed(status.rate);
 }
 

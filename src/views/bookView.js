@@ -1,6 +1,7 @@
 import { toArabicDigits, ltr, escapeHtml, formatMinutes, formatSpeed } from '../format.js';
 import { store } from '../store.js';
 import { audio, AUDIO_SPEEDS } from '../audio.js';
+import { getBookAudioProfile, buildBookSectionQueue, isElevenLabsReady, getElevenLabsConfig } from '../elevenlabs.js';
 import { renderIllustration } from '../illustrations.js';
 import { buildBookWhatsAppText, buildDiscussionShareText, buildBookShareUrl, shareOrCopy } from '../share.js';
 
@@ -33,6 +34,14 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
   const isFinished = state.finishedBooks.includes(book.slug);
   const showTerms = state.prefs.showEnglishTerms !== false;
   const audioStatus = audio.getStatus();
+  const audioProfile = getBookAudioProfile(book);
+  const elReady = isElevenLabsReady();
+  const elCfg = getElevenLabsConfig();
+  const elVoiceSummary = elReady
+    ? elCfg.multiVoice && elCfg.voice2Id
+      ? `🎙️ ElevenLabs (${elCfg.voice3Id ? '٣ أصوات' : 'صوتان'}: ${escapeHtml(elCfg.voiceName || 'الراوية ١')} + ${escapeHtml(elCfg.voice2Name || 'الراوية ٢')}${elCfg.voice3Id ? ` + ${escapeHtml(elCfg.voice3Name || 'الصوت ٣')}` : ''})`
+      : `🎙️ ElevenLabs (${escapeHtml(elCfg.voiceName || 'صوت نسائي طبيعي')})`
+    : '';
 
   container.innerHTML = `
     <article class="page-stack book-page" style="--book-accent: ${escapeHtml(book.accentColor)}">
@@ -98,10 +107,15 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
           <div>
             <h3>🎧 استمع للكتاب بالسماعات</h3>
             <p class="muted-xs" id="audio-hint">
-              ${audioStatus.supported
-                ? 'شغّل القسم الحالي أو اسمع الكتاب كله متواصل (حوالي ٢٠ دقيقة) بسرعة تناسبك.'
-                : 'المتصفح الحالي لا يدعم القراءة الصوتية — يمكنك الاستمتاع بالقراءة العميقة بسلاسة.'}
+              ${elReady
+                ? `${elVoiceSummary} · ${escapeHtml(audioProfile.badgeAr)}`
+                : audioStatus.supported
+                  ? 'شغّل القسم الحالي أو الكتاب كله — أو فعّل ElevenLabs لصوت ست درامي حي بأكثر من صوت!'
+                  : 'المتصفح الحالي لا يدعم القراءة الصوتية — يمكنك الاستمتاع بالقراءة العميقة بسلاسة.'}
             </p>
+            ${elReady
+              ? `<p class="audio-cast-note">${escapeHtml(audioProfile.castNoteAr)}</p>`
+              : `<a href="#/space" class="audio-studio-cta">🎙️ فعّل صوت ست طبيعي ومشاعر بـ ElevenLabs ←</a>`}
           </div>
         </div>
         <div class="listen-controls">
@@ -314,32 +328,11 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
   }
 
   function getCurrentSectionAudioItems() {
-    if (activeTab === 'coffee') {
-      return [{ label: 'قعدة قهوة — بالمصري', text: book.egyptianCoffee.join('\n') }];
-    }
-    if (activeTab === 'episodes') {
-      const ep = book.episodes.find((e) => e.number === activeEp) || book.episodes[0];
-      return [{ label: `الفصل ${toArabicDigits(ep.number)}: ${ep.title}`, text: `${ep.title}. ${ep.body}` }];
-    }
-    const ds = book.deepSummary;
-    const text = [
-      ds.intro,
-      ...ds.mainIdeas.map((m) => `${m.title}. ${m.body}`),
-      ...ds.storiesAndExamples.map((s) => `${s.title}. ${s.body}`),
-      'خطوات عملية.',
-      ...ds.practicalSteps,
-    ].join('\n');
-    return [{ label: 'القراءة العميقة الكاملة', text }];
+    return buildBookSectionQueue(book, activeTab, activeEp);
   }
 
   function getFullBookAudioItems() {
-    return [
-      { label: 'قعدة قهوة — بالمصري', text: book.egyptianCoffee.join('\n') },
-      ...book.episodes.map((e) => ({
-        label: `الفصل ${toArabicDigits(e.number)}: ${e.title}`,
-        text: `${e.title}. ${e.body}`,
-      })),
-    ];
+    return buildBookSectionQueue(book, 'full', activeEp);
   }
 
   // Tab switching
@@ -372,7 +365,7 @@ export async function renderBookView(container, { slug, params, loadBook, showTo
         const ok = audio.playQueue({
           bookSlug: book.slug,
           title: book.titleAr,
-          items: [{ label: `الفصل ${toArabicDigits(ep.number)}: ${ep.title}`, text: `${ep.title}. ${ep.body}` }],
+          items: buildBookSectionQueue(book, 'episodes', num),
         });
         showToast(ok ? `جاري تشغيل الفصل ${toArabicDigits(ep.number)} 🎧` : 'القراءة الصوتية غير مدعومة في هذا المتصفح.');
       }

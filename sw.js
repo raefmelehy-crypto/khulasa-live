@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'khulasa-v4.0-45b-18i';
+const CACHE_VERSION = 'khulasa-v4.1-45b-18i';
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   "./src/store.js",
   "./src/router.js",
   "./src/audio.js",
+  "./src/elevenlabs.js",
   "./src/share.js",
   "./src/illustrations.js",
   "./src/aiGenerator.js",

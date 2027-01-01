@@ -3,6 +3,7 @@ import { store } from '../store.js';
 import { renderIllustration } from '../illustrations.js';
 import { navigateTo } from '../router.js';
 import { audio } from '../audio.js';
+import { buildBookSectionQueue } from '../elevenlabs.js';
 
 export async function renderTodayView(container, { index, loadBook, showToast }) {
   const state = store.getState();
@@ -130,13 +131,7 @@ export async function renderTodayView(container, { index, loadBook, showToast })
   });
 
   container.querySelector('#today-listen-binge')?.addEventListener('click', () => {
-    const items = [
-      { label: 'قعدة قهوة — بالمصري', text: book.egyptianCoffee.join('\n') },
-      ...book.episodes.map((e) => ({
-        label: `الفصل ${toArabicDigits(e.number)}: ${e.title}`,
-        text: `${e.title}. ${e.body}`,
-      })),
-    ];
+    const items = buildBookSectionQueue(book, 'full');
     const ok = audio.playQueue({ bookSlug: book.slug, title: book.titleAr, items });
     if (!ok) {
       showToast('المتصفح لا يدعم القراءة الصوتية التلقائية حالياً.');

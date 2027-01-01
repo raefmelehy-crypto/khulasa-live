@@ -3,16 +3,56 @@ import { store } from '../store.js';
 import { renderIllustration } from '../illustrations.js';
 import { buildWishlistPromptText, shareOrCopy } from '../share.js';
 import { generateBookWithGemini, getSavedGeminiKey, saveGeminiKey } from '../aiGenerator.js';
+import {
+  ELEVENLABS_MODELS,
+  EMOTION_MODES,
+  getElevenLabsKey,
+  saveElevenLabsKey,
+  getElevenLabsConfig,
+  saveElevenLabsConfig,
+  fetchAccountVoices,
+  fetchArabicFemaleLibraryVoices,
+  addSharedVoiceToAccount,
+  synthesizeElevenLabsClip,
+  getAudioCacheCount,
+  clearAudioCache,
+} from '../elevenlabs.js';
 import { navigateTo } from '../router.js';
 
 export function renderSpaceView(container, { index, showToast, applyPrefs, getDeferredInstall }) {
   let isGenerating = false;
+  let elVoices = [];
+  let elSharedVoices = [];
+  let elBusy = false;
+  let elCacheCount = 0;
+  let previewAudio = null;
+
+  function stopPreviewAudio() {
+    if (previewAudio) {
+      try {
+        previewAudio.pause();
+        previewAudio.src = '';
+      } catch {
+        // ignore
+      }
+      previewAudio = null;
+    }
+  }
+
+  getAudioCacheCount().then((cnt) => {
+    elCacheCount = cnt;
+    const badge = container.querySelector('#el-cache-count');
+    if (badge) badge.textContent = toArabicDigits(cnt);
+  });
 
   function draw() {
     const state = store.getState();
     const wishlist = state.wishlist || [];
     const customBooks = state.customBooks || [];
     const hasKey = Boolean(getSavedGeminiKey());
+    const hasElKey = Boolean(getElevenLabsKey());
+    const elCfg = getElevenLabsConfig();
+
     const noteEntries = Object.entries(state.notes || {})
       .map(([slug, obj]) => ({
         slug,
@@ -23,14 +63,186 @@ export function renderSpaceView(container, { index, showToast, applyPrefs, getDe
 
     const installPrompt = getDeferredInstall ? getDeferredInstall() : null;
 
+    // Build voice dropdown options combining fetched account voices + currently saved voice IDs
+    const voiceMap = new Map();
+    for (const v of elVoices) {
+      voiceMap.set(v.voiceId, v);
+    }
+    if (elCfg.voiceId && !voiceMap.has(elCfg.voiceId)) {
+      voiceMap.set(elCfg.voiceId, { voiceId: elCfg.voiceId, name: elCfg.voiceName || 'الراوية ١', gender: 'female', accent: '' });
+    }
+    if (elCfg.voice2Id && !voiceMap.has(elCfg.voice2Id)) {
+      voiceMap.set(elCfg.voice2Id, { voiceId: elCfg.voice2Id, name: elCfg.voice2Name || 'الراوية ٢', gender: 'female', accent: '' });
+    }
+    if (elCfg.voice3Id && !voiceMap.has(elCfg.voice3Id)) {
+      voiceMap.set(elCfg.voice3Id, { voiceId: elCfg.voice3Id, name: elCfg.voice3Name || 'الصوت ٣', gender: 'female', accent: '' });
+    }
+    const voiceOptions = [...voiceMap.values()];
+
+    const renderVoiceOpts = (selectedId, allowEmptyLabel = '') => {
+      const opts = [];
+      if (allowEmptyLabel) {
+        opts.push(`<option value="" ${!selectedId ? 'selected' : ''}>${escapeHtml(allowEmptyLabel)}</option>`);
+      } else if (!voiceOptions.length) {
+        opts.push('<option value="">اضغط «جلب أصواتي» أولاً…</option>');
+      }
+      for (const v of voiceOptions) {
+        const tag = v.gender === 'female' ? '👩🏻 ' : '';
+        const acc = v.accent ? ` (${v.accent})` : '';
+        opts.push(
+          `<option value="${escapeHtml(v.voiceId)}" ${v.voiceId === selectedId ? 'selected' : ''}>${escapeHtml(`${tag}${v.name}${acc}`)}</option>`
+        );
+      }
+      return opts.join('');
+    };
+
     container.innerHTML = `
       <section class="page-stack">
         <div class="greeting-header">
-          <p class="eyebrow">✦ أضف أي كتاب جديد بالطريقة اللي تريحك</p>
+          <p class="eyebrow">✦ تحكّم كامل في الصوت والكتب</p>
           <h1 class="page-title">مساحتي</h1>
         </div>
 
-        <!-- METHOD 2: Instant In-App AI Book Generator -->
+        <!-- ELEVENLABS STUDIO: Female Multi-Voice & Emotional Book-Aware Narration -->
+        <section class="card eleven-studio-card" id="elevenlabs-studio-card">
+          <div class="card-head">
+            <h3>🎙️ استوديو صوت ElevenLabs</h3>
+            <span class="soft-badge">${hasElKey && elCfg.enabled ? 'مفعّل ✓' : 'باشتراكك'}</span>
+          </div>
+          <p class="muted-xs">
+            صوت ست طبيعي حي بمشاعر وتمثيل درامي — ومع إمكانية <strong>صوتين أو ٣ أصوات للكتاب الواحد</strong> تتوزّع تلقائياً حسب جوّ الكتاب (تشويق للمخابرات، دفء ومشاعر للروايات، حيوية ومرح للقصص) ومش مسترسل ينيّم أبداً!
+          </p>
+
+          <details class="key-details" ${hasElKey ? '' : 'open'}>
+            <summary class="key-summary">🔑 ربط مفتاح ElevenLabs (يُحفظ على موبايلك فقط)</summary>
+            <div class="key-box">
+              <p class="muted-xs">
+                افتح <bdi dir="ltr">elevenlabs.io/app/settings/api-keys</bdi> وانسخ مفتاح API والصقه هنا مرة واحدة فقط. المفتاح يبقى على جهازك حصرياً ولا يُنسخ في النسخ الاحتياطي.
+              </p>
+              <div class="two-col-row">
+                <input
+                  type="password"
+                  id="el-key-input"
+                  class="text-input"
+                  placeholder="${hasElKey ? '•••••••••••• (مفتاحك محفوظ على جهازك)' : 'الصق مفتاح ElevenLabs API هنا…'}"
+                  autocomplete="off"
+                />
+                <button type="button" id="el-save-btn" class="btn btn-primary" ${elBusy ? 'disabled' : ''}>
+                  ${elBusy ? '⏳ جاري الربط…' : 'حفظ وجلب أصواتي'}
+                </button>
+              </div>
+              ${hasElKey ? '<button type="button" id="el-clear-btn" class="text-danger-btn">حذف مفتاح ElevenLabs من الجهاز</button>' : ''}
+            </div>
+          </details>
+
+          <div class="eleven-controls-stack">
+            <label class="check-row">
+              <input type="checkbox" id="el-enabled-toggle" ${elCfg.enabled ? 'checked' : ''} />
+              <span>🎧 تشغيل صوت ElevenLabs الاستوديو بدل صوت الموبايل</span>
+            </label>
+
+            <label class="check-row">
+              <input type="checkbox" id="el-multivoice-toggle" ${elCfg.multiVoice ? 'checked' : ''} />
+              <span>🎭 أكثر من صوت للكتاب الواحد (الراوية ١ + صوت ٢ للمشاهد والحكايات + صوت ٣ للتعليق)</span>
+            </label>
+
+            <div class="studio-field">
+              <label for="el-emotion-select" class="sub-lbl">إحساس الأداء والمشاعر:</label>
+              <select id="el-emotion-select" class="sleep-select full-w">
+                ${EMOTION_MODES.map(
+                  (m) => `<option value="${escapeHtml(m.id)}" ${elCfg.emotionMode === m.id ? 'selected' : ''}>${escapeHtml(m.label)}</option>`
+                ).join('')}
+              </select>
+            </div>
+
+            <div class="studio-field">
+              <label for="el-model-select" class="sub-lbl">محرّك الصوت:</label>
+              <select id="el-model-select" class="sleep-select full-w">
+                ${ELEVENLABS_MODELS.map(
+                  (m) => `<option value="${escapeHtml(m.id)}" ${elCfg.modelId === m.id ? 'selected' : ''}>${escapeHtml(m.label)}</option>`
+                ).join('')}
+              </select>
+            </div>
+
+            <div class="voice-picker-block">
+              <label for="el-voice1-select" class="sub-lbl">👩🏻 الراوية ١ (الأساسية — السرد والحكاية):</label>
+              <div class="voice-picker-row">
+                <select id="el-voice1-select" class="sleep-select full-w" ${!hasElKey ? 'disabled' : ''}>
+                  ${renderVoiceOpts(elCfg.voiceId)}
+                </select>
+                <button type="button" id="el-preview1-btn" class="btn btn-soft voice-preview-btn" ${!hasElKey || elBusy ? 'disabled' : ''}>▶ جرّب</button>
+              </div>
+            </div>
+
+            ${elCfg.multiVoice
+              ? `
+              <div class="voice-picker-block">
+                <label for="el-voice2-select" class="sub-lbl">🎭 الصوت ٢ (المشاهد، الحكايات، وحوار القهوة):</label>
+                <div class="voice-picker-row">
+                  <select id="el-voice2-select" class="sleep-select full-w" ${!hasElKey ? 'disabled' : ''}>
+                    ${renderVoiceOpts(elCfg.voice2Id)}
+                  </select>
+                  <button type="button" id="el-preview2-btn" class="btn btn-soft voice-preview-btn" ${!hasElKey || elBusy ? 'disabled' : ''}>▶ جرّب</button>
+                </div>
+              </div>
+
+              <div class="voice-picker-block">
+                <label for="el-voice3-select" class="sub-lbl">💎 الصوت ٣ (اختياري — الاقتباس وملاحظة دودة القراءة):</label>
+                <div class="voice-picker-row">
+                  <select id="el-voice3-select" class="sleep-select full-w" ${!hasElKey ? 'disabled' : ''}>
+                    ${renderVoiceOpts(elCfg.voice3Id, 'تلقائي (يستخدم الصوت ٢)')}
+                  </select>
+                  <button type="button" id="el-preview3-btn" class="btn btn-soft voice-preview-btn" ${!hasElKey || !elCfg.voice3Id || elBusy ? 'disabled' : ''}>▶ جرّب</button>
+                </div>
+              </div>
+            `
+              : ''}
+
+            <div class="studio-action-row">
+              <button type="button" id="el-refresh-voices-btn" class="btn btn-soft" ${!hasElKey || elBusy ? 'disabled' : ''}>
+                🔄 تحديث أصوات حسابي
+              </button>
+              <button type="button" id="el-load-library-btn" class="btn btn-primary" ${!hasElKey || elBusy ? 'disabled' : ''}>
+                🇪🇬 جلب أصوات ستات مصري وعربي
+              </button>
+            </div>
+
+            ${elSharedVoices.length > 0
+              ? `
+              <div class="shared-voices-wrap">
+                <p class="sub-lbl">أصوات ستات عربي ومصري جاهزة من مكتبة ElevenLabs (${toArabicDigits(elSharedVoices.length)}):</p>
+                <div class="shared-voices-list">
+                  ${elSharedVoices
+                    .map(
+                      (sv, i) => `
+                    <div class="shared-voice-item">
+                      <div class="shared-voice-meta">
+                        <strong>👩🏻 ${escapeHtml(sv.name)}</strong>
+                        <small>${escapeHtml([sv.accent, sv.description].filter(Boolean).join(' · ').slice(0, 90) || 'صوت نسائي عربي')}</small>
+                      </div>
+                      <div class="shared-voice-actions">
+                        ${sv.previewUrl ? `<button type="button" class="pill-btn" data-sv-preview="${i}">▶ عينة</button>` : ''}
+                        <button type="button" class="pill-btn" data-sv-pick1="${i}">صوت ١</button>
+                        <button type="button" class="pill-btn" data-sv-pick2="${i}">صوت ٢</button>
+                        <button type="button" class="pill-btn" data-sv-pick3="${i}">صوت ٣</button>
+                      </div>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `
+              : ''}
+
+            <div class="studio-cache-row">
+              <span class="muted-xs">💾 مقاطع محفوظة أوفلاين (بصفر رصيد): <strong id="el-cache-count">${toArabicDigits(elCacheCount)}</strong></span>
+              <button type="button" id="el-clear-cache-btn" class="pill-btn">مسح الذاكرة</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- METHOD 1: Instant In-App AI Book Generator -->
         <section class="card instant-ai-card">
           <div class="card-head">
             <h3>✨ الطريقة الأولى: اطلب أي كتاب فوراً هنا</h3>
@@ -104,7 +316,7 @@ export function renderSpaceView(container, { index, showToast, applyPrefs, getDe
             : ''}
         </section>
 
-        <!-- METHOD 1: Wishlist to send to Antigravity for handcrafted 3D editions -->
+        <!-- METHOD 2: Wishlist to send to Antigravity for handcrafted 3D editions -->
         <section class="card">
           <div class="card-head">
             <h3>📚 الطريقة الثانية: قائمة «كتب نفسي فيها» (${toArabicDigits(wishlist.length)})</h3>
@@ -223,6 +435,225 @@ export function renderSpaceView(container, { index, showToast, applyPrefs, getDe
         </section>
       </section>
     `;
+
+    /* ---------------- ElevenLabs Studio Handlers ---------------- */
+
+    async function loadUserVoices(apiKeyOverride = '') {
+      elBusy = true;
+      draw();
+      try {
+        const list = await fetchAccountVoices(apiKeyOverride || getElevenLabsKey());
+        elVoices = list;
+        const cur = getElevenLabsConfig();
+        if (!cur.voiceId && list.length) {
+          const first = list[0];
+          const second = list.find((v) => v.voiceId !== first.voiceId && v.gender === 'female') || list[1] || first;
+          const third = list.find((v) => v.voiceId !== first.voiceId && v.voiceId !== second.voiceId && v.gender === 'female') || null;
+          saveElevenLabsConfig({
+            voiceId: first.voiceId,
+            voiceName: first.name,
+            voice2Id: second.voiceId,
+            voice2Name: second.name,
+            voice3Id: third ? third.voiceId : '',
+            voice3Name: third ? third.name : '',
+          });
+        }
+        showToast(`تم الربط بنجاح! جلبنا ${toArabicDigits(list.length)} صوت (الأولوية للستات 👩🏻) ✓`);
+      } catch (err) {
+        showToast(err?.message || 'تعذّر الاتصال بـ ElevenLabs.');
+      } finally {
+        elBusy = false;
+        draw();
+      }
+    }
+
+    container.querySelector('#el-save-btn')?.addEventListener('click', async () => {
+      const val = (container.querySelector('#el-key-input')?.value || '').trim();
+      const effectiveKey = val || getElevenLabsKey();
+      if (!effectiveKey) {
+        showToast('الصق مفتاح ElevenLabs API أولاً 🔑');
+        return;
+      }
+      if (val) saveElevenLabsKey(val);
+      await loadUserVoices(effectiveKey);
+    });
+
+    container.querySelector('#el-clear-btn')?.addEventListener('click', () => {
+      stopPreviewAudio();
+      saveElevenLabsKey('');
+      elVoices = [];
+      elSharedVoices = [];
+      showToast('تم حذف مفتاح ElevenLabs من جهازك.');
+      draw();
+    });
+
+    container.querySelector('#el-refresh-voices-btn')?.addEventListener('click', async () => {
+      await loadUserVoices();
+    });
+
+    container.querySelector('#el-enabled-toggle')?.addEventListener('change', (e) => {
+      saveElevenLabsConfig({ enabled: Boolean(e.target.checked) });
+      showToast(e.target.checked ? 'تم تفعيل صوت ElevenLabs 🎙️' : 'تم التحويل مؤقتاً لصوت الموبايل.');
+      draw();
+    });
+
+    container.querySelector('#el-multivoice-toggle')?.addEventListener('change', (e) => {
+      saveElevenLabsConfig({ multiVoice: Boolean(e.target.checked) });
+      showToast(e.target.checked ? 'تم تفعيل تعدّد الأصوات حسب جوّ الكتاب 🎭' : 'تم اختيار صوت واحد للكتاب.');
+      draw();
+    });
+
+    container.querySelector('#el-emotion-select')?.addEventListener('change', (e) => {
+      saveElevenLabsConfig({ emotionMode: e.target.value });
+      showToast('تم تحديث إحساس الأداء والمشاعر 🎭');
+    });
+
+    container.querySelector('#el-model-select')?.addEventListener('change', (e) => {
+      saveElevenLabsConfig({ modelId: e.target.value });
+      showToast('تم تحديث محرّك الصوت ✓');
+    });
+
+    const bindVoiceSelect = (selId, idField, nameField) => {
+      container.querySelector(selId)?.addEventListener('change', (e) => {
+        const chosenId = e.target.value;
+        const found = voiceOptions.find((v) => v.voiceId === chosenId);
+        saveElevenLabsConfig({
+          [idField]: chosenId,
+          [nameField]: found ? found.name : '',
+        });
+        showToast(chosenId ? `تم اختيار الصوت: ${found?.name || ''}` : 'تم ضبط الصوت تلقائياً.');
+        draw();
+      });
+    };
+    bindVoiceSelect('#el-voice1-select', 'voiceId', 'voiceName');
+    bindVoiceSelect('#el-voice2-select', 'voice2Id', 'voice2Name');
+    bindVoiceSelect('#el-voice3-select', 'voice3Id', 'voice3Name');
+
+    async function previewArabicVoice(voiceId, sampleText) {
+      if (!voiceId) {
+        showToast('اختر صوتاً أولاً.');
+        return;
+      }
+      stopPreviewAudio();
+      const player = new Audio();
+      player.playsInline = true;
+      previewAudio = player;
+      showToast('⏳ جاري تجهيز عيّنة عربية بالمشاعر…');
+      try {
+        const res = await synthesizeElevenLabsClip({
+          text: sampleText,
+          voiceId,
+          role: 'coffee',
+        });
+        const url = URL.createObjectURL(res.blob);
+        player.src = url;
+        player.onended = () => URL.revokeObjectURL(url);
+        await player.play();
+        elCacheCount = await getAudioCacheCount();
+        const badge = container.querySelector('#el-cache-count');
+        if (badge) badge.textContent = toArabicDigits(elCacheCount);
+      } catch (err) {
+        showToast(err?.message || 'تعذّر تشغيل العيّنة.');
+      }
+    }
+
+    container.querySelector('#el-preview1-btn')?.addEventListener('click', () => {
+      const cfg = getElevenLabsConfig();
+      previewArabicVoice(
+        cfg.voiceId,
+        'أهلاً بك في خلاصة! جهّز قهوتك، لأن حكاية النهاردة مليانة تفاصيل ومشاعر مش هتقدر تسيبها!'
+      );
+    });
+
+    container.querySelector('#el-preview2-btn')?.addEventListener('click', () => {
+      const cfg = getElevenLabsConfig();
+      previewArabicVoice(
+        cfg.voice2Id,
+        'واستنى بقى المفاجأة اللي قلبت القصة كلها رأساً على عقب… تخيّل اللي حصل في المشهد ده!'
+      );
+    });
+
+    container.querySelector('#el-preview3-btn')?.addEventListener('click', () => {
+      const cfg = getElevenLabsConfig();
+      previewArabicVoice(
+        cfg.voice3Id,
+        'الجميل فعلاً في الرواية دي إنك بعد ما تخلصها، بتفضل تفكّر في أبطالها لأيام طويلة.'
+      );
+    });
+
+    container.querySelector('#el-load-library-btn')?.addEventListener('click', async () => {
+      elBusy = true;
+      draw();
+      try {
+        elSharedVoices = await fetchArabicFemaleLibraryVoices();
+        if (!elSharedVoices.length) {
+          showToast('لم نجد أصواتاً في المكتبة المشتركة حالياً.');
+        } else {
+          showToast(`جلبنا ${toArabicDigits(elSharedVoices.length)} صوت نسائي عربي ومصري! اسمع العيّنة واختار 🇪🇬`);
+        }
+      } catch (err) {
+        showToast(err?.message || 'تعذّر تصفّح مكتبة الأصوات العربية.');
+      } finally {
+        elBusy = false;
+        draw();
+      }
+    });
+
+    container.querySelectorAll('[data-sv-preview]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sv = elSharedVoices[Number(btn.dataset.svPreview)];
+        if (!sv?.previewUrl) return;
+        stopPreviewAudio();
+        previewAudio = new Audio(sv.previewUrl);
+        previewAudio.playsInline = true;
+        previewAudio.play().catch(() => showToast('اضغط مرة أخرى لسماع العيّنة.'));
+        showToast(`🎧 عيّنة مجانية: ${sv.name}`);
+      });
+    });
+
+    const bindSharedPick = (attr, idField, nameField, slotLabel) => {
+      container.querySelectorAll(`[${attr}]`).forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const sv = elSharedVoices[Number(btn.getAttribute(attr))];
+          if (!sv) return;
+          elBusy = true;
+          draw();
+          try {
+            const addedId = await addSharedVoiceToAccount({
+              publicOwnerId: sv.publicOwnerId,
+              voiceId: sv.voiceId,
+              name: sv.name,
+            });
+            saveElevenLabsConfig({
+              [idField]: addedId,
+              [nameField]: sv.name,
+              ...(slotLabel !== '١' ? { multiVoice: true } : {}),
+            });
+            if (!elVoices.some((v) => v.voiceId === addedId)) {
+              elVoices = [{ voiceId: addedId, name: sv.name, gender: 'female', accent: sv.accent || 'Arabic' }, ...elVoices];
+            }
+            showToast(`تم تعيين «${sv.name}» كصوت ${slotLabel} ✓`);
+          } catch (err) {
+            showToast(err?.message || 'تعذّر إضافة الصوت لحسابك.');
+          } finally {
+            elBusy = false;
+            draw();
+          }
+        });
+      });
+    };
+    bindSharedPick('data-sv-pick1', 'voiceId', 'voiceName', '١');
+    bindSharedPick('data-sv-pick2', 'voice2Id', 'voice2Name', '٢');
+    bindSharedPick('data-sv-pick3', 'voice3Id', 'voice3Name', '٣');
+
+    container.querySelector('#el-clear-cache-btn')?.addEventListener('click', async () => {
+      await clearAudioCache();
+      elCacheCount = 0;
+      showToast('تم مسح المقاطع الصوتية المؤقتة ✓');
+      draw();
+    });
+
+    /* ---------------- Gemini Book Generator & Space Handlers ---------------- */
 
     // Save / Clear Gemini key
     container.querySelector('#save-key-btn')?.addEventListener('click', () => {
